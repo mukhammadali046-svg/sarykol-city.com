@@ -151,4 +151,16 @@ export const api = {
     delete: (id: string, driverId: string) => req<void>(`/rides/${id}`, { method: "DELETE", body: JSON.stringify({ driverId }) }),
   },
   upload,
+  shop: {
+    apply: (data: {
+      productName: string;
+      category: string;
+      description: string;
+      price?: string;
+      contactPhone?: string;
+      contactName?: string;
+      city?: string;
+    }) => req<{ success: boolean; applicationId: string }>("/shop/apply", { method: "POST", body: JSON.stringify(data) }),
+    applications: () => req<any[]>("/shop/applications"),
+  },
 };

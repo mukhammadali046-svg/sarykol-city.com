@@ -6,12 +6,13 @@ import { AuthProvider, useAuth } from "@/contexts/AuthContext";
 import AppLayout from "@/components/AppLayout";
 import FeedPage from "@/pages/FeedPage";
 import GroupsPage from "@/pages/GroupsPage";
-import EventsPage from "@/pages/EventsPage";
+import ShopPage from "@/pages/ShopPage";
 import RidesPage from "@/pages/RidesPage";
 import MessagesPage from "@/pages/MessagesPage";
 import ProfilePage from "@/pages/ProfilePage";
 import UserProfilePage from "@/pages/UserProfilePage";
 import AuthPage from "@/pages/AuthPage";
+import InvitePage from "@/pages/InvitePage";
 import { Loader2 } from "lucide-react";
 
 const queryClient = new QueryClient();
@@ -31,6 +32,7 @@ const AppRoutes = () => {
     return (
       <Switch>
         <Route path="/auth" component={AuthPage} />
+        <Route path="/invite/:id" component={InvitePage} />
         <Route>
           <Redirect to="/auth" />
         </Route>
@@ -43,11 +45,14 @@ const AppRoutes = () => {
       <Switch>
         <Route path="/" component={FeedPage} />
         <Route path="/groups" component={GroupsPage} />
-        <Route path="/events" component={EventsPage} />
+        <Route path="/shop" component={ShopPage} />
         <Route path="/rides" component={RidesPage} />
         <Route path="/messages" component={MessagesPage} />
         <Route path="/profile" component={ProfilePage} />
         <Route path="/user/:id" component={UserProfilePage} />
+        <Route path="/invite/:id">
+          {(params) => <Redirect to={`/user/${params.id}`} />}
+        </Route>
         <Route>
           <Redirect to="/" />
         </Route>
