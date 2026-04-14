@@ -7,6 +7,8 @@ import {
 } from "lucide-react";
 import { api } from "@/lib/api";
 import { useAuth } from "@/contexts/AuthContext";
+import CreatePost from "@/components/CreatePost";
+import PostCard from "@/components/PostCard";
 
 function getAvatar(p: any) {
   return p?.avatarUrl || `https://api.dicebear.com/7.x/avataaars/svg?seed=${p?.name || "user"}`;
@@ -394,15 +396,17 @@ const StatCard = ({ icon: Icon, value, label, color }: { icon: any; value: numbe
   </div>
 );
 
-type ProfileTab = "profile" | "friends" | "leaderboard";
+type ProfileTab = "profile" | "posts" | "friends";
 
 const ProfilePage = () => {
   const { user, signOut } = useAuth();
-  const [tab, setTab] = useState<ProfileTab>("profile");
+  const [tab, setTab] = useState<ProfileTab>("posts");
   const [topUsers, setTopUsers] = useState<any[]>([]);
   const [stats, setStats] = useState<{ posts: number; events: number; groups: number; rides: number } | null>(null);
   const [friendCount, setFriendCount] = useState(0);
   const [requestCount, setRequestCount] = useState(0);
+  const [myPosts, setMyPosts] = useState<any[]>([]);
+  const [postsLoading, setPostsLoading] = useState(false);
   const [loading, setLoading] = useState(true);
   const [showEdit, setShowEdit] = useState(false);
   const [showInvite, setShowInvite] = useState(false);
@@ -427,6 +431,27 @@ const ProfilePage = () => {
     };
     load();
   }, [user?.id]);
+
+  useEffect(() => {
+    if (!user || tab !== "posts") return;
+    setPostsLoading(true);
+    api.posts.listByAuthor(user.id, user.id)
+      .then(ps => setMyPosts(ps))
+      .catch(console.error)
+      .finally(() => setPostsLoading(false));
+  }, [tab, user?.id]);
+
+  const handleNewPost = async (content: string, mediaUrl?: string) => {
+    if (!user) return;
+    const post = await api.posts.create({ authorId: user.id, content, imageUrl: mediaUrl });
+    setMyPosts(ps => [post, ...ps]);
+    setStats(s => s ? { ...s, posts: s.posts + 1 } : s);
+  };
+
+  const handleDeletePost = (postId: string) => {
+    setMyPosts(ps => ps.filter(p => p.id !== postId));
+    setStats(s => s ? { ...s, posts: Math.max(0, s.posts - 1) } : s);
+  };
 
   if (!user) return null;
   const u = user as any;
@@ -499,6 +524,7 @@ const ProfilePage = () => {
         <div className="rounded-xl border border-border overflow-hidden">
           <div className="flex divide-x divide-border">
             {([
+              { key: "posts", label: "Посты", icon: FileText },
               { key: "profile", label: "Рейтинг", icon: Star },
               { key: "friends", label: `Друзья${friendCount > 0 ? ` (${friendCount})` : ""}`, icon: Users },
             ] as { key: ProfileTab; label: string; icon: any }[]).map(({ key, label, icon: Icon }) => (
@@ -517,6 +543,28 @@ const ProfilePage = () => {
           </div>
 
           <div className="p-4">
+            {tab === "posts" && (
+              <div className="space-y-3">
+                <CreatePost
+                  avatar={getAvatar(user)}
+                  onPost={handleNewPost}
+                  placeholder="Поделитесь чем-нибудь с сообществом..."
+                />
+                {postsLoading ? (
+                  <div className="flex justify-center py-6"><Loader2 className="h-6 w-6 animate-spin text-primary" /></div>
+                ) : myPosts.length === 0 ? (
+                  <div className="text-center py-8 text-muted-foreground">
+                    <FileText className="h-10 w-10 mx-auto mb-2 opacity-30" />
+                    <p className="text-sm">У вас ещё нет публикаций</p>
+                    <p className="text-xs mt-1">Напишите что-нибудь выше!</p>
+                  </div>
+                ) : (
+                  myPosts.map(post => (
+                    <PostCard key={post.id} post={post} onDelete={handleDeletePost} />
+                  ))
+                )}
+              </div>
+            )}
             {tab === "profile" && (
               loading ? (
                 <div className="flex justify-center py-8"><Loader2 className="h-6 w-6 animate-spin text-primary" /></div>

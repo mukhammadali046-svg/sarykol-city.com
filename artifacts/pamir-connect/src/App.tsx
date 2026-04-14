@@ -10,6 +10,7 @@ import EventsPage from "@/pages/EventsPage";
 import RidesPage from "@/pages/RidesPage";
 import MessagesPage from "@/pages/MessagesPage";
 import ProfilePage from "@/pages/ProfilePage";
+import UserProfilePage from "@/pages/UserProfilePage";
 import AuthPage from "@/pages/AuthPage";
 import { Loader2 } from "lucide-react";
 
@@ -46,6 +47,7 @@ const AppRoutes = () => {
         <Route path="/rides" component={RidesPage} />
         <Route path="/messages" component={MessagesPage} />
         <Route path="/profile" component={ProfilePage} />
+        <Route path="/user/:id" component={UserProfilePage} />
         <Route>
           <Redirect to="/" />
         </Route>

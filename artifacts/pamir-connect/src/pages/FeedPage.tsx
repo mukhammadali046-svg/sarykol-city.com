@@ -79,10 +79,10 @@ const FeedPage = () => {
     load();
   }, [user?.id]);
 
-  const handleNewPost = async (content: string) => {
+  const handleNewPost = async (content: string, mediaUrl?: string) => {
     if (!user) return;
     try {
-      const post = await api.posts.create({ authorId: user.id, content });
+      const post = await api.posts.create({ authorId: user.id, content, imageUrl: mediaUrl || undefined });
       setPosts([post, ...posts]);
     } catch (e) {
       console.error(e);

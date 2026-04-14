@@ -84,8 +84,13 @@ export const api = {
   },
   posts: {
     list: (userId?: string) => req<any[]>(`/posts${userId ? `?userId=${userId}` : ""}`),
+    listByAuthor: (authorId: string, userId?: string) => {
+      const qs = new URLSearchParams({ authorId });
+      if (userId) qs.set("userId", userId);
+      return req<any[]>(`/posts?${qs.toString()}`);
+    },
     create: (data: any) => req<any>("/posts", { method: "POST", body: JSON.stringify(data) }),
-    delete: (id: string) => req<void>(`/posts/${id}`, { method: "DELETE" }),
+    delete: (id: string) => req<void>(`/posts/${id}`, { method: "DELETE", body: JSON.stringify({}) }),
     like: (id: string, userId: string) => req<any>(`/posts/${id}/likes`, { method: "POST", body: JSON.stringify({ userId }) }),
     unlike: (id: string, userId: string) => req<any>(`/posts/${id}/likes`, { method: "DELETE", body: JSON.stringify({ userId }) }),
     comments: (id: string) => req<any[]>(`/posts/${id}/comments`),
