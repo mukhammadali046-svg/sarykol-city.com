@@ -204,10 +204,35 @@ const MessagesPage = () => {
 
   useEffect(() => {
     if (!user) return;
-    api.threads.list(user.id)
-      .then(setThreads)
-      .catch(console.error)
-      .finally(() => setLoading(false));
+    const loadAndOpenThread = async () => {
+      try {
+        const params = new URLSearchParams(window.location.search);
+        const openUserId = params.get("withUser");
+        const openThreadId = params.get("threadId");
+
+        const list = await api.threads.list(user.id);
+        setThreads(list);
+
+        if (openUserId) {
+          let target = list.find((t: any) => !t.isGroup && t.user?.id === openUserId);
+          if (!target) {
+            target = await api.threads.create({ user1Id: user.id, user2Id: openUserId });
+            setThreads(prev => [target!, ...prev]);
+          }
+          setSelectedThread(target || null);
+          window.history.replaceState({}, "", window.location.pathname);
+        } else if (openThreadId) {
+          const target = list.find((t: any) => t.id === openThreadId);
+          if (target) setSelectedThread(target);
+          window.history.replaceState({}, "", window.location.pathname);
+        }
+      } catch (e) {
+        console.error(e);
+      } finally {
+        setLoading(false);
+      }
+    };
+    loadAndOpenThread();
   }, [user?.id]);
 
   if (selectedThread) {

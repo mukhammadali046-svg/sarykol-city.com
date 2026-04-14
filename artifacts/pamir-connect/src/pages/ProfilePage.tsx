@@ -3,8 +3,9 @@ import {
   Settings, Trophy, Star, Loader2, LogOut, Camera, X, Check,
   FileText, CalendarDays, Users, Car, Phone, Mail, MapPin, Building,
   UserPlus, UserCheck, UserMinus, Search, Link, Share2, UserX, Bell,
-  ChevronRight, Copy,
+  ChevronRight, Copy, MessageCircle,
 } from "lucide-react";
+import { useLocation } from "wouter";
 import { api } from "@/lib/api";
 import { useAuth } from "@/contexts/AuthContext";
 import CreatePost from "@/components/CreatePost";
@@ -265,6 +266,7 @@ const FindPeopleModal = ({ user, onClose }: { user: any; onClose: () => void }) 
 };
 
 const FriendsTab = ({ user }: { user: any }) => {
+  const [, navigate] = useLocation();
   const [friends, setFriends] = useState<any[]>([]);
   const [requests, setRequests] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
@@ -317,7 +319,9 @@ const FriendsTab = ({ user }: { user: any }) => {
           <div className="space-y-2">
             {requests.map(r => (
               <div key={r.id} className="flex items-center gap-3 rounded-xl border border-primary/20 bg-primary/5 p-3">
-                <img src={getAvatar(r.user)} alt={r.user?.name} className="h-11 w-11 rounded-full bg-muted object-cover flex-shrink-0" />
+                <button onClick={() => r.user?.id && navigate(`/user/${r.user.id}`)} className="flex-shrink-0">
+                  <img src={getAvatar(r.user)} alt={r.user?.name} className="h-11 w-11 rounded-full bg-muted object-cover hover:ring-2 hover:ring-primary transition-all" />
+                </button>
                 <div className="flex-1 min-w-0">
                   <p className="font-display font-semibold text-sm text-foreground truncate">{r.user?.name}</p>
                   {(r.user?.institution || r.user?.city) && (
@@ -362,21 +366,34 @@ const FriendsTab = ({ user }: { user: any }) => {
           <div className="space-y-2">
             {friends.map(f => (
               <div key={f.id} className="flex items-center gap-3 rounded-xl border border-border bg-card p-3">
-                <img src={getAvatar(f.user)} alt={f.user?.name} className="h-11 w-11 rounded-full bg-muted object-cover flex-shrink-0" />
-                <div className="flex-1 min-w-0">
-                  <p className="font-display font-semibold text-sm text-foreground truncate">{f.user?.name}</p>
-                  {(f.user?.institution || f.user?.city) && (
-                    <p className="text-xs text-muted-foreground truncate">{[f.user?.institution, f.user?.city].filter(Boolean).join(" · ")}</p>
-                  )}
-                </div>
-                <button
-                  onClick={() => handleRemove(f.id)}
-                  disabled={removing[f.id]}
-                  className="text-muted-foreground hover:text-destructive transition-colors flex-shrink-0 p-1"
-                  title="Удалить из друзей"
-                >
-                  {removing[f.id] ? <Loader2 className="h-4 w-4 animate-spin" /> : <UserX className="h-4 w-4" />}
+                <button onClick={() => f.user?.id && navigate(`/user/${f.user.id}`)} className="flex-shrink-0">
+                  <img src={getAvatar(f.user)} alt={f.user?.name} className="h-11 w-11 rounded-full bg-muted object-cover hover:ring-2 hover:ring-primary transition-all" />
                 </button>
+                <div className="flex-1 min-w-0">
+                  <button onClick={() => f.user?.id && navigate(`/user/${f.user.id}`)} className="text-left w-full">
+                    <p className="font-display font-semibold text-sm text-foreground truncate hover:text-primary transition-colors">{f.user?.name}</p>
+                    {(f.user?.institution || f.user?.city) && (
+                      <p className="text-xs text-muted-foreground truncate">{[f.user?.institution, f.user?.city].filter(Boolean).join(" · ")}</p>
+                    )}
+                  </button>
+                </div>
+                <div className="flex items-center gap-1.5 flex-shrink-0">
+                  <button
+                    onClick={() => f.user?.id && navigate(`/messages?withUser=${f.user.id}`)}
+                    className="rounded-lg bg-primary/10 border border-primary/20 p-2 text-primary hover:bg-primary/20 transition-colors"
+                    title="Написать"
+                  >
+                    <MessageCircle className="h-4 w-4" />
+                  </button>
+                  <button
+                    onClick={() => handleRemove(f.id)}
+                    disabled={removing[f.id]}
+                    className="rounded-lg bg-secondary border border-border p-2 text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition-colors disabled:opacity-60"
+                    title="Удалить из друзей"
+                  >
+                    {removing[f.id] ? <Loader2 className="h-4 w-4 animate-spin" /> : <UserX className="h-4 w-4" />}
+                  </button>
+                </div>
               </div>
             ))}
           </div>
@@ -400,6 +417,7 @@ type ProfileTab = "profile" | "posts" | "friends";
 
 const ProfilePage = () => {
   const { user, signOut } = useAuth();
+  const [, navigate] = useLocation();
   const [tab, setTab] = useState<ProfileTab>("posts");
   const [topUsers, setTopUsers] = useState<any[]>([]);
   const [stats, setStats] = useState<{ posts: number; events: number; groups: number; rides: number } | null>(null);
@@ -573,7 +591,11 @@ const ProfilePage = () => {
               ) : (
                 <div className="space-y-2">
                   {topUsers.map((u, i) => (
-                    <div key={u.id} className={`flex items-center gap-3 rounded-xl p-2.5 ${u.id === user.id ? "bg-primary/10 border border-primary/20" : "hover:bg-secondary"}`}>
+                    <button
+                      key={u.id}
+                      onClick={() => u.id !== user.id && navigate(`/user/${u.id}`)}
+                      className={`w-full flex items-center gap-3 rounded-xl p-2.5 transition-colors text-left ${u.id === user.id ? "bg-primary/10 border border-primary/20 cursor-default" : "hover:bg-secondary cursor-pointer"}`}
+                    >
                       <div className={`flex h-7 w-7 items-center justify-center rounded-full text-xs font-bold flex-shrink-0 ${i === 0 ? "bg-amber-100 text-amber-600" : i === 1 ? "bg-slate-100 text-slate-500" : i === 2 ? "bg-orange-100 text-orange-700" : "bg-secondary text-muted-foreground"}`}>
                         {i === 0 ? "🥇" : i === 1 ? "🥈" : i === 2 ? "🥉" : i + 1}
                       </div>
@@ -590,7 +612,7 @@ const ProfilePage = () => {
                         <Trophy className="h-3.5 w-3.5" />
                         <span className="text-xs font-bold">{u.rating || 0}</span>
                       </div>
-                    </div>
+                    </button>
                   ))}
                 </div>
               )

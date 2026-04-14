@@ -74,14 +74,9 @@ const UserProfilePage = () => {
     }
   };
 
-  const handleMessage = async () => {
-    if (!user || !userId) return;
-    try {
-      await api.threads.create({ user1Id: user.id, user2Id: userId });
-      navigate("/messages");
-    } catch {
-      navigate("/messages");
-    }
+  const handleMessage = () => {
+    if (!userId) return;
+    navigate(`/messages?withUser=${userId}`);
   };
 
   const handleDeletePost = (postId: string) => {
