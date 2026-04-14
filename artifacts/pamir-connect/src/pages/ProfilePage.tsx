@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef, useCallback } from "react";
 import {
-  Settings, Trophy, Star, Loader2, LogOut, Camera, X, Check,
+  Settings, Loader2, LogOut, Camera, X, Check,
   FileText, CalendarDays, Users, Car, Phone, Mail, MapPin, Building,
   UserPlus, UserCheck, UserMinus, Search, Link, Share2, UserX, Bell,
   ChevronRight, Copy, MessageCircle,
@@ -413,39 +413,121 @@ const StatCard = ({ icon: Icon, value, label, color }: { icon: any; value: numbe
   </div>
 );
 
-type ProfileTab = "profile" | "posts" | "friends";
+const SuggestionsTab = ({ user }: { user: any }) => {
+  const [, navigate] = useLocation();
+  const [people, setPeople] = useState<any[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [search, setSearch] = useState("");
+  const [sending, setSending] = useState<Record<string, boolean>>({});
+  const [added, setAdded] = useState<Record<string, boolean>>({});
+
+  const load = useCallback(async (q: string) => {
+    setLoading(true);
+    try {
+      const results = await api.friends.suggestions(user.id, q || undefined);
+      setPeople(results);
+    } catch (e) { console.error(e); }
+    finally { setLoading(false); }
+  }, [user.id]);
+
+  useEffect(() => { load(""); }, []);
+
+  useEffect(() => {
+    const t = setTimeout(() => load(search), 350);
+    return () => clearTimeout(t);
+  }, [search]);
+
+  const handleAdd = async (personId: string) => {
+    setSending(s => ({ ...s, [personId]: true }));
+    try {
+      await api.friends.sendRequest(user.id, personId);
+      setAdded(a => ({ ...a, [personId]: true }));
+    } catch (e) { console.error(e); }
+    finally { setSending(s => ({ ...s, [personId]: false })); }
+  };
+
+  return (
+    <div className="space-y-3">
+      <div className="relative">
+        <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+        <input
+          value={search}
+          onChange={e => setSearch(e.target.value)}
+          placeholder="Поиск людей..."
+          className="w-full rounded-xl bg-secondary pl-9 pr-4 py-2.5 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary"
+        />
+      </div>
+      {loading ? (
+        <div className="flex justify-center py-8"><Loader2 className="h-6 w-6 animate-spin text-primary" /></div>
+      ) : people.length === 0 ? (
+        <div className="text-center py-8 text-muted-foreground">
+          <Users className="h-10 w-10 mx-auto mb-2 opacity-30" />
+          <p className="text-sm">Никого не найдено</p>
+        </div>
+      ) : (
+        <div className="space-y-2">
+          {people.map(p => (
+            <div key={p.id} className="flex items-center gap-3 rounded-xl border border-border bg-card p-3">
+              <button onClick={() => navigate(`/user/${p.id}`)} className="flex-shrink-0">
+                <img src={p.avatarUrl || `https://api.dicebear.com/7.x/avataaars/svg?seed=${p.name}`} alt={p.name} className="h-11 w-11 rounded-full bg-muted object-cover hover:ring-2 hover:ring-primary transition-all" />
+              </button>
+              <div className="flex-1 min-w-0">
+                <button onClick={() => navigate(`/user/${p.id}`)} className="text-left">
+                  <p className="font-display font-semibold text-sm text-foreground hover:text-primary transition-colors">{p.name}</p>
+                  {(p.institution || p.city) && (
+                    <p className="text-xs text-muted-foreground truncate">{[p.institution, p.city].filter(Boolean).join(" · ")}</p>
+                  )}
+                </button>
+              </div>
+              {added[p.id] ? (
+                <span className="flex items-center gap-1.5 rounded-xl bg-primary/10 border border-primary/20 px-3 py-1.5 text-xs font-semibold text-primary flex-shrink-0">
+                  <Check className="h-3.5 w-3.5" /> Отправлено
+                </span>
+              ) : (
+                <button
+                  onClick={() => handleAdd(p.id)}
+                  disabled={sending[p.id]}
+                  className="flex items-center gap-1.5 rounded-xl bg-primary px-3 py-1.5 text-xs font-semibold text-primary-foreground hover:opacity-90 disabled:opacity-60 transition-opacity flex-shrink-0"
+                >
+                  {sending[p.id] ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <UserPlus className="h-3.5 w-3.5" />}
+                  Добавить
+                </button>
+              )}
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+};
+
+type ProfileTab = "posts" | "suggestions" | "friends";
 
 const ProfilePage = () => {
   const { user, signOut } = useAuth();
   const [, navigate] = useLocation();
   const [tab, setTab] = useState<ProfileTab>("posts");
-  const [topUsers, setTopUsers] = useState<any[]>([]);
   const [stats, setStats] = useState<{ posts: number; events: number; groups: number; rides: number } | null>(null);
   const [friendCount, setFriendCount] = useState(0);
   const [requestCount, setRequestCount] = useState(0);
   const [myPosts, setMyPosts] = useState<any[]>([]);
   const [postsLoading, setPostsLoading] = useState(false);
-  const [loading, setLoading] = useState(true);
   const [showEdit, setShowEdit] = useState(false);
   const [showInvite, setShowInvite] = useState(false);
-  const [showFind, setShowFind] = useState(false);
 
   useEffect(() => {
     if (!user) return;
     const load = async () => {
       try {
-        const [lb, st, fr, rq] = await Promise.all([
-          api.profiles.leaderboard(15),
+        const [st, fr, rq] = await Promise.all([
           api.profiles.stats(user.id),
           api.friends.list(user.id),
           api.friends.requests(user.id),
         ]);
-        setTopUsers(lb);
         setStats(st);
         setFriendCount(fr.length);
         setRequestCount(rq.length);
       } catch (e) { console.error(e); }
-      finally { setLoading(false); }
     };
     load();
   }, [user?.id]);
@@ -480,7 +562,7 @@ const ProfilePage = () => {
         <div className="flex items-center justify-between">
           <h1 className="font-display text-xl font-bold text-foreground">Профиль</h1>
           <div className="flex items-center gap-1">
-            <button onClick={() => setShowFind(true)} className="rounded-lg p-2 text-muted-foreground hover:bg-secondary hover:text-foreground transition-colors" title="Найти людей">
+            <button onClick={() => setTab("suggestions")} className="rounded-lg p-2 text-muted-foreground hover:bg-secondary hover:text-foreground transition-colors" title="Найти людей">
               <Search className="h-5 w-5" />
             </button>
             <button onClick={() => setShowEdit(true)} className="rounded-lg p-2 text-muted-foreground hover:bg-secondary hover:text-foreground transition-colors">
@@ -523,9 +605,9 @@ const ProfilePage = () => {
 
             {u.bio && <p className="text-sm text-muted-foreground mt-2.5 leading-relaxed">{u.bio}</p>}
 
-            <div className="mt-3 flex items-center gap-1.5 text-amber-600 bg-amber-50 rounded-xl px-3 py-2 w-fit">
-              <Trophy className="h-4 w-4" />
-              <span className="font-display font-bold text-sm">{u.rating || 0} очков</span>
+            <div className="mt-3 flex items-center gap-1.5 text-primary bg-primary/10 rounded-xl px-3 py-2 w-fit">
+              <Users className="h-4 w-4" />
+              <span className="font-display font-bold text-sm">{friendCount} друзей</span>
             </div>
           </div>
         </div>
@@ -534,7 +616,7 @@ const ProfilePage = () => {
           <div className="flex gap-2">
             <StatCard icon={FileText} value={stats.posts} label="Постов" color="bg-blue-100 text-blue-600" />
             <StatCard icon={CalendarDays} value={stats.events} label="Событий" color="bg-primary/10 text-primary" />
-            <StatCard icon={Users} value={stats.groups} label="Групп" color="bg-violet-100 text-violet-600" />
+            <StatCard icon={Users} value={friendCount} label="Друзей" color="bg-violet-100 text-violet-600" />
             <StatCard icon={Car} value={stats.rides} label="Маршрутов" color="bg-amber-100 text-amber-600" />
           </div>
         )}
@@ -543,18 +625,18 @@ const ProfilePage = () => {
           <div className="flex divide-x divide-border">
             {([
               { key: "posts", label: "Посты", icon: FileText },
-              { key: "profile", label: "Рейтинг", icon: Star },
+              { key: "suggestions", label: "Рекомендации", icon: UserPlus },
               { key: "friends", label: `Друзья${friendCount > 0 ? ` (${friendCount})` : ""}`, icon: Users },
             ] as { key: ProfileTab; label: string; icon: any }[]).map(({ key, label, icon: Icon }) => (
               <button
                 key={key}
                 onClick={() => setTab(key)}
-                className={`flex-1 flex items-center justify-center gap-1.5 py-2.5 text-xs font-semibold transition-colors relative ${tab === key ? "bg-primary/5 text-primary" : "text-muted-foreground hover:bg-secondary"}`}
+                className={`flex-1 flex items-center justify-center gap-1 py-2.5 text-[11px] font-semibold transition-colors relative ${tab === key ? "bg-primary/5 text-primary" : "text-muted-foreground hover:bg-secondary"}`}
               >
-                <Icon className="h-3.5 w-3.5" />
-                {label}
+                <Icon className="h-3.5 w-3.5 flex-shrink-0" />
+                <span className="truncate">{label}</span>
                 {key === "friends" && requestCount > 0 && (
-                  <span className="absolute top-1 right-2 flex h-4 w-4 items-center justify-center rounded-full bg-destructive text-white text-[9px] font-bold">{requestCount}</span>
+                  <span className="absolute top-1 right-1 flex h-4 w-4 items-center justify-center rounded-full bg-destructive text-white text-[9px] font-bold">{requestCount}</span>
                 )}
               </button>
             ))}
@@ -583,56 +665,14 @@ const ProfilePage = () => {
                 )}
               </div>
             )}
-            {tab === "profile" && (
-              loading ? (
-                <div className="flex justify-center py-8"><Loader2 className="h-6 w-6 animate-spin text-primary" /></div>
-              ) : topUsers.length === 0 ? (
-                <p className="text-center text-sm text-muted-foreground py-6">Зарегистрируйтесь первыми</p>
-              ) : (
-                <div className="space-y-2">
-                  {topUsers.map((u, i) => (
-                    <button
-                      key={u.id}
-                      onClick={() => u.id !== user.id && navigate(`/user/${u.id}`)}
-                      className={`w-full flex items-center gap-3 rounded-xl p-2.5 transition-colors text-left ${u.id === user.id ? "bg-primary/10 border border-primary/20 cursor-default" : "hover:bg-secondary cursor-pointer"}`}
-                    >
-                      <div className={`flex h-7 w-7 items-center justify-center rounded-full text-xs font-bold flex-shrink-0 ${i === 0 ? "bg-amber-100 text-amber-600" : i === 1 ? "bg-slate-100 text-slate-500" : i === 2 ? "bg-orange-100 text-orange-700" : "bg-secondary text-muted-foreground"}`}>
-                        {i === 0 ? "🥇" : i === 1 ? "🥈" : i === 2 ? "🥉" : i + 1}
-                      </div>
-                      <img src={getAvatar(u)} alt={u.name} className="h-9 w-9 rounded-full bg-muted object-cover flex-shrink-0" />
-                      <div className="flex-1 min-w-0">
-                        <p className="font-display font-semibold text-sm text-foreground truncate">
-                          {u.name}{u.id === user.id ? <span className="text-primary ml-1 text-xs">(Вы)</span> : ""}
-                        </p>
-                        {(u.institution || u.city) && (
-                          <p className="text-xs text-muted-foreground truncate">{[u.institution, u.city].filter(Boolean).join(" · ")}</p>
-                        )}
-                      </div>
-                      <div className="flex items-center gap-1 text-amber-600 flex-shrink-0">
-                        <Trophy className="h-3.5 w-3.5" />
-                        <span className="text-xs font-bold">{u.rating || 0}</span>
-                      </div>
-                    </button>
-                  ))}
-                </div>
-              )
-            )}
+            {tab === "suggestions" && <SuggestionsTab user={user} />}
             {tab === "friends" && <FriendsTab user={user} />}
           </div>
         </div>
-
-        <button
-          onClick={() => setShowFind(true)}
-          className="w-full flex items-center justify-between rounded-xl border border-dashed border-primary/40 bg-primary/5 px-4 py-3 text-sm font-semibold text-primary hover:bg-primary/10 transition-colors"
-        >
-          <span className="flex items-center gap-2"><Search className="h-4 w-4" /> Найти людей</span>
-          <ChevronRight className="h-4 w-4" />
-        </button>
       </div>
 
       {showEdit && <EditProfileModal onClose={() => setShowEdit(false)} />}
       {showInvite && <InviteModal user={user} onClose={() => setShowInvite(false)} />}
-      {showFind && <FindPeopleModal user={user} onClose={() => setShowFind(false)} />}
     </div>
   );
 };

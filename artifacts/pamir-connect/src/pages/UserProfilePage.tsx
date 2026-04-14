@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
 import { useRoute, useLocation } from "wouter";
-import { ArrowLeft, Loader2, UserPlus, UserCheck, UserMinus, MapPin, Building, MessageCircle, Trophy, FileText } from "lucide-react";
+import { ArrowLeft, Loader2, UserPlus, UserCheck, UserMinus, MapPin, Building, MessageCircle, FileText, Users } from "lucide-react";
 import { api } from "@/lib/api";
 import { useAuth } from "@/contexts/AuthContext";
 import PostCard from "@/components/PostCard";
@@ -187,15 +187,17 @@ const UserProfilePage = () => {
 
             {profile.bio && <p className="text-sm text-muted-foreground mt-2.5 leading-relaxed">{profile.bio}</p>}
 
-            <div className="mt-3 flex items-center gap-4">
-              <div className="flex items-center gap-1.5 text-amber-600 bg-amber-50 rounded-xl px-3 py-1.5">
-                <Trophy className="h-3.5 w-3.5" />
-                <span className="font-display font-bold text-xs">{profile.rating || 0} очков</span>
-              </div>
+            <div className="mt-3 flex items-center gap-3 flex-wrap">
               {stats && (
-                <div className="flex items-center gap-1.5 text-muted-foreground">
+                <div className="flex items-center gap-1.5 text-muted-foreground bg-secondary rounded-xl px-3 py-1.5">
                   <FileText className="h-3.5 w-3.5" />
-                  <span className="text-xs">{stats.posts} постов</span>
+                  <span className="text-xs font-medium">{stats.posts} постов</span>
+                </div>
+              )}
+              {isFriend && (
+                <div className="flex items-center gap-1.5 text-primary bg-primary/10 rounded-xl px-3 py-1.5">
+                  <Users className="h-3.5 w-3.5" />
+                  <span className="text-xs font-medium font-display font-bold">В друзьях</span>
                 </div>
               )}
             </div>
