@@ -1,8 +1,12 @@
-import { useState, useEffect, useRef } from "react";
-import { Settings, Trophy, Star, Loader2, LogOut, Camera, X, Check, FileText, CalendarDays, Users, Car, Phone, Mail, MapPin, Building } from "lucide-react";
+import { useState, useEffect, useRef, useCallback } from "react";
+import {
+  Settings, Trophy, Star, Loader2, LogOut, Camera, X, Check,
+  FileText, CalendarDays, Users, Car, Phone, Mail, MapPin, Building,
+  UserPlus, UserCheck, UserMinus, Search, Link, Share2, UserX, Bell,
+  ChevronRight, Copy,
+} from "lucide-react";
 import { api } from "@/lib/api";
 import { useAuth } from "@/contexts/AuthContext";
-import type { UserProfile } from "@/types";
 
 function getAvatar(p: any) {
   return p?.avatarUrl || `https://api.dicebear.com/7.x/avataaars/svg?seed=${p?.name || "user"}`;
@@ -21,19 +25,13 @@ const EditProfileModal = ({ onClose }: { onClose: () => void }) => {
     bio: (user as any)?.bio || "",
     avatarUrl: user?.avatarUrl || "",
   });
-
   const set = (k: string, v: string) => setForm(f => ({ ...f, [k]: v }));
 
   const handleAvatarUpload = async (file: File) => {
     setUploading(true);
-    try {
-      const { url } = await api.upload(file);
-      set("avatarUrl", url);
-    } catch {
-      setError("Ошибка загрузки фото");
-    } finally {
-      setUploading(false);
-    }
+    try { const { url } = await api.upload(file); set("avatarUrl", url); }
+    catch { setError("Ошибка загрузки фото"); }
+    finally { setUploading(false); }
   };
 
   const handleSave = async (e: React.FormEvent) => {
@@ -41,29 +39,19 @@ const EditProfileModal = ({ onClose }: { onClose: () => void }) => {
     if (!form.name.trim()) { setError("Введите имя"); return; }
     setSaving(true);
     try {
-      await updateUser({
-        name: form.name.trim(),
-        institution: form.institution.trim() || undefined,
-        city: form.city.trim() || undefined,
-        bio: form.bio.trim() || undefined,
-        avatarUrl: form.avatarUrl.trim() || undefined,
-      });
+      await updateUser({ name: form.name.trim(), institution: form.institution.trim() || undefined, city: form.city.trim() || undefined, bio: form.bio.trim() || undefined, avatarUrl: form.avatarUrl.trim() || undefined });
       onClose();
-    } catch (err: any) {
-      setError(err.message || "Ошибка сохранения");
-    } finally {
-      setSaving(false);
-    }
+    } catch (err: any) { setError(err.message || "Ошибка сохранения"); }
+    finally { setSaving(false); }
   };
 
   return (
     <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/40 backdrop-blur-sm" onClick={onClose}>
       <div className="w-full max-w-sm rounded-2xl bg-card p-5 shadow-xl max-h-[90vh] overflow-y-auto" onClick={e => e.stopPropagation()}>
         <div className="flex items-center justify-between mb-5">
-          <h2 className="font-display font-bold text-base text-foreground">Редактировать профиль</h2>
-          <button onClick={onClose} className="text-muted-foreground"><X className="h-5 w-5" /></button>
+          <h2 className="font-display font-bold text-base">Редактировать профиль</h2>
+          <button onClick={onClose}><X className="h-5 w-5 text-muted-foreground" /></button>
         </div>
-
         <div className="flex justify-center mb-5">
           <div className="relative">
             <img src={form.avatarUrl || `https://api.dicebear.com/7.x/avataaars/svg?seed=${form.name}`} alt="" className="h-24 w-24 rounded-full bg-muted object-cover ring-2 ring-primary/20" />
@@ -73,11 +61,10 @@ const EditProfileModal = ({ onClose }: { onClose: () => void }) => {
             <input ref={fileInputRef} type="file" accept="image/*" className="hidden" onChange={e => { const f = e.target.files?.[0]; if (f) handleAvatarUpload(f); }} />
           </div>
         </div>
-
         <form onSubmit={handleSave} className="space-y-3">
           <div>
             <label className="block text-xs font-medium text-muted-foreground mb-1">Имя *</label>
-            <input value={form.name} onChange={e => set("name", e.target.value)} placeholder="Ваше имя" className="w-full rounded-lg border border-border bg-background px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-primary" />
+            <input value={form.name} onChange={e => set("name", e.target.value)} className="w-full rounded-lg border border-border bg-background px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-primary" />
           </div>
           <div className="grid grid-cols-2 gap-3">
             <div>
@@ -103,6 +90,300 @@ const EditProfileModal = ({ onClose }: { onClose: () => void }) => {
   );
 };
 
+const InviteModal = ({ user, onClose }: { user: any; onClose: () => void }) => {
+  const [copied, setCopied] = useState(false);
+  const inviteLink = `${window.location.origin}${window.location.pathname}?invite=${user.id}`;
+
+  const handleCopy = async () => {
+    try {
+      await navigator.clipboard.writeText(inviteLink);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2500);
+    } catch {
+      const textarea = document.createElement("textarea");
+      textarea.value = inviteLink;
+      document.body.appendChild(textarea);
+      textarea.select();
+      document.execCommand("copy");
+      document.body.removeChild(textarea);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2500);
+    }
+  };
+
+  const handleShare = async () => {
+    if (navigator.share) {
+      await navigator.share({ title: "SaryKol City", text: `${user.name} приглашает вас в SaryKol City`, url: inviteLink });
+    } else {
+      handleCopy();
+    }
+  };
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/40 backdrop-blur-sm" onClick={onClose}>
+      <div className="w-full max-w-sm rounded-2xl bg-card p-6 shadow-xl" onClick={e => e.stopPropagation()}>
+        <div className="flex items-center justify-between mb-5">
+          <h2 className="font-display font-bold text-base">Пригласить друга</h2>
+          <button onClick={onClose}><X className="h-5 w-5 text-muted-foreground" /></button>
+        </div>
+
+        <div className="text-center mb-6">
+          <div className="mx-auto h-16 w-16 rounded-full bg-primary/10 flex items-center justify-center mb-3">
+            <UserPlus className="h-8 w-8 text-primary" />
+          </div>
+          <p className="text-sm text-muted-foreground">Поделитесь ссылкой — друг перейдёт на страницу регистрации с вашим именем</p>
+        </div>
+
+        <div className="rounded-xl bg-secondary border border-border p-3 mb-4">
+          <p className="text-xs text-muted-foreground mb-1">Ссылка-приглашение</p>
+          <p className="text-xs font-mono text-foreground break-all">{inviteLink}</p>
+        </div>
+
+        <div className="grid grid-cols-2 gap-3">
+          <button
+            onClick={handleCopy}
+            className={`rounded-xl py-3 text-sm font-semibold flex items-center justify-center gap-2 transition-all border ${copied ? "bg-primary/10 text-primary border-primary/20" : "bg-secondary text-foreground border-border hover:bg-muted"}`}
+          >
+            {copied ? <><Check className="h-4 w-4" /> Скопировано!</> : <><Copy className="h-4 w-4" /> Скопировать</>}
+          </button>
+          <button
+            onClick={handleShare}
+            className="rounded-xl py-3 text-sm font-semibold bg-primary text-primary-foreground flex items-center justify-center gap-2 hover:opacity-90 transition-opacity"
+          >
+            <Share2 className="h-4 w-4" /> Поделиться
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+};
+
+const FindPeopleModal = ({ user, onClose }: { user: any; onClose: () => void }) => {
+  const [search, setSearch] = useState("");
+  const [people, setPeople] = useState<any[]>([]);
+  const [loading, setLoading] = useState(false);
+  const [statuses, setStatuses] = useState<Record<string, { status: string; id?: string }>>({});
+  const [sending, setSending] = useState<Record<string, boolean>>({});
+
+  const load = useCallback(async (q: string) => {
+    setLoading(true);
+    try {
+      const results = await api.friends.suggestions(user.id, q);
+      setPeople(results);
+      const statusResults = await Promise.all(results.map(p => api.friends.status(user.id, p.id)));
+      const map: Record<string, any> = {};
+      results.forEach((p, i) => { map[p.id] = statusResults[i]; });
+      setStatuses(map);
+    } catch (e) { console.error(e); }
+    finally { setLoading(false); }
+  }, [user.id]);
+
+  useEffect(() => {
+    const t = setTimeout(() => load(search), 300);
+    return () => clearTimeout(t);
+  }, [search, load]);
+
+  const handleAdd = async (targetId: string) => {
+    setSending(s => ({ ...s, [targetId]: true }));
+    try {
+      await api.friends.sendRequest(user.id, targetId);
+      setStatuses(s => ({ ...s, [targetId]: { status: "pending", isRequester: true } }));
+    } catch (e: any) {
+      console.error(e);
+    } finally {
+      setSending(s => ({ ...s, [targetId]: false }));
+    }
+  };
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/40 backdrop-blur-sm" onClick={onClose}>
+      <div className="w-full max-w-sm rounded-2xl bg-card shadow-xl max-h-[85vh] flex flex-col" onClick={e => e.stopPropagation()}>
+        <div className="flex items-center justify-between px-5 pt-5 pb-3 border-b border-border">
+          <h2 className="font-display font-bold text-base">Найти людей</h2>
+          <button onClick={onClose}><X className="h-5 w-5 text-muted-foreground" /></button>
+        </div>
+
+        <div className="px-4 py-3 border-b border-border">
+          <div className="relative">
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+            <input
+              autoFocus
+              value={search}
+              onChange={e => setSearch(e.target.value)}
+              placeholder="Поиск по имени..."
+              className="w-full rounded-xl border border-border bg-background pl-9 pr-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-primary"
+            />
+          </div>
+        </div>
+
+        <div className="flex-1 overflow-y-auto">
+          {loading ? (
+            <div className="flex justify-center py-10"><Loader2 className="h-6 w-6 animate-spin text-primary" /></div>
+          ) : people.length === 0 ? (
+            <div className="text-center py-10 text-sm text-muted-foreground">
+              {search ? "Никого не найдено" : "Введите имя для поиска"}
+            </div>
+          ) : (
+            <div className="p-4 space-y-2">
+              {people.map(p => {
+                const st = statuses[p.id];
+                const isSending = sending[p.id];
+                return (
+                  <div key={p.id} className="flex items-center gap-3 rounded-xl border border-border bg-card p-3">
+                    <img src={getAvatar(p)} alt={p.name} className="h-11 w-11 rounded-full bg-muted object-cover flex-shrink-0" />
+                    <div className="flex-1 min-w-0">
+                      <p className="font-display font-semibold text-sm text-foreground truncate">{p.name}</p>
+                      {(p.institution || p.city) && (
+                        <p className="text-xs text-muted-foreground truncate">{[p.institution, p.city].filter(Boolean).join(" · ")}</p>
+                      )}
+                    </div>
+                    {st?.status === "accepted" ? (
+                      <span className="flex items-center gap-1 text-xs font-semibold text-primary"><UserCheck className="h-3.5 w-3.5" /> Друг</span>
+                    ) : st?.status === "pending" ? (
+                      <span className="flex items-center gap-1 text-xs font-semibold text-muted-foreground"><UserMinus className="h-3.5 w-3.5" /> Отправлено</span>
+                    ) : (
+                      <button
+                        onClick={() => handleAdd(p.id)}
+                        disabled={isSending}
+                        className="flex items-center gap-1.5 rounded-lg bg-primary px-3 py-1.5 text-xs font-semibold text-primary-foreground hover:opacity-90 disabled:opacity-60 flex-shrink-0"
+                      >
+                        {isSending ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <UserPlus className="h-3.5 w-3.5" />}
+                        Добавить
+                      </button>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+};
+
+const FriendsTab = ({ user }: { user: any }) => {
+  const [friends, setFriends] = useState<any[]>([]);
+  const [requests, setRequests] = useState<any[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [removing, setRemoving] = useState<Record<string, boolean>>({});
+  const [responding, setResponding] = useState<Record<string, boolean>>({});
+
+  const load = async () => {
+    try {
+      const [fr, rq] = await Promise.all([
+        api.friends.list(user.id),
+        api.friends.requests(user.id),
+      ]);
+      setFriends(fr);
+      setRequests(rq);
+    } catch (e) { console.error(e); }
+    finally { setLoading(false); }
+  };
+
+  useEffect(() => { load(); }, [user.id]);
+
+  const handleRespond = async (friendshipId: string, action: "accept" | "reject") => {
+    setResponding(s => ({ ...s, [friendshipId]: true }));
+    try {
+      await api.friends.respond(friendshipId, action, user.id);
+      await load();
+    } catch (e) { console.error(e); }
+    finally { setResponding(s => ({ ...s, [friendshipId]: false })); }
+  };
+
+  const handleRemove = async (friendshipId: string) => {
+    setRemoving(s => ({ ...s, [friendshipId]: true }));
+    try {
+      await api.friends.remove(friendshipId, user.id);
+      setFriends(f => f.filter(fr => fr.id !== friendshipId));
+    } catch (e) { console.error(e); }
+    finally { setRemoving(s => ({ ...s, [friendshipId]: false })); }
+  };
+
+  if (loading) return <div className="flex justify-center py-12"><Loader2 className="h-6 w-6 animate-spin text-primary" /></div>;
+
+  return (
+    <div className="space-y-4">
+      {requests.length > 0 && (
+        <section>
+          <h3 className="font-display font-semibold text-sm text-foreground mb-2 flex items-center gap-2">
+            <Bell className="h-4 w-4 text-primary" />
+            Запросы в друзья
+            <span className="rounded-full bg-primary text-primary-foreground text-[10px] font-bold px-1.5 py-0.5">{requests.length}</span>
+          </h3>
+          <div className="space-y-2">
+            {requests.map(r => (
+              <div key={r.id} className="flex items-center gap-3 rounded-xl border border-primary/20 bg-primary/5 p-3">
+                <img src={getAvatar(r.user)} alt={r.user?.name} className="h-11 w-11 rounded-full bg-muted object-cover flex-shrink-0" />
+                <div className="flex-1 min-w-0">
+                  <p className="font-display font-semibold text-sm text-foreground truncate">{r.user?.name}</p>
+                  {(r.user?.institution || r.user?.city) && (
+                    <p className="text-xs text-muted-foreground truncate">{[r.user?.institution, r.user?.city].filter(Boolean).join(" · ")}</p>
+                  )}
+                </div>
+                <div className="flex gap-1.5 flex-shrink-0">
+                  <button
+                    onClick={() => handleRespond(r.id, "accept")}
+                    disabled={responding[r.id]}
+                    className="rounded-lg bg-primary px-2.5 py-1.5 text-xs font-semibold text-primary-foreground hover:opacity-90 disabled:opacity-60"
+                  >
+                    {responding[r.id] ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Check className="h-3.5 w-3.5" />}
+                  </button>
+                  <button
+                    onClick={() => handleRespond(r.id, "reject")}
+                    disabled={responding[r.id]}
+                    className="rounded-lg bg-secondary px-2.5 py-1.5 text-xs font-semibold text-foreground hover:bg-muted border border-border disabled:opacity-60"
+                  >
+                    <X className="h-3.5 w-3.5" />
+                  </button>
+                </div>
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
+
+      <section>
+        <h3 className="font-display font-semibold text-sm text-foreground mb-2 flex items-center gap-2">
+          <Users className="h-4 w-4 text-primary" />
+          Друзья
+          <span className="text-muted-foreground font-normal">{friends.length}</span>
+        </h3>
+        {friends.length === 0 ? (
+          <div className="text-center py-8 rounded-xl border border-dashed border-border">
+            <UserPlus className="h-8 w-8 text-muted-foreground mx-auto mb-2" />
+            <p className="text-sm text-muted-foreground">Пока нет друзей</p>
+            <p className="text-xs text-muted-foreground mt-1">Найдите людей в разделе «Найти людей»</p>
+          </div>
+        ) : (
+          <div className="space-y-2">
+            {friends.map(f => (
+              <div key={f.id} className="flex items-center gap-3 rounded-xl border border-border bg-card p-3">
+                <img src={getAvatar(f.user)} alt={f.user?.name} className="h-11 w-11 rounded-full bg-muted object-cover flex-shrink-0" />
+                <div className="flex-1 min-w-0">
+                  <p className="font-display font-semibold text-sm text-foreground truncate">{f.user?.name}</p>
+                  {(f.user?.institution || f.user?.city) && (
+                    <p className="text-xs text-muted-foreground truncate">{[f.user?.institution, f.user?.city].filter(Boolean).join(" · ")}</p>
+                  )}
+                </div>
+                <button
+                  onClick={() => handleRemove(f.id)}
+                  disabled={removing[f.id]}
+                  className="text-muted-foreground hover:text-destructive transition-colors flex-shrink-0 p-1"
+                  title="Удалить из друзей"
+                >
+                  {removing[f.id] ? <Loader2 className="h-4 w-4 animate-spin" /> : <UserX className="h-4 w-4" />}
+                </button>
+              </div>
+            ))}
+          </div>
+        )}
+      </section>
+    </div>
+  );
+};
+
 const StatCard = ({ icon: Icon, value, label, color }: { icon: any; value: number; label: string; color: string }) => (
   <div className="flex flex-col items-center gap-1 rounded-xl bg-card border border-border p-3 flex-1">
     <div className={`flex h-8 w-8 items-center justify-center rounded-full ${color}`}>
@@ -113,34 +394,41 @@ const StatCard = ({ icon: Icon, value, label, color }: { icon: any; value: numbe
   </div>
 );
 
+type ProfileTab = "profile" | "friends" | "leaderboard";
+
 const ProfilePage = () => {
   const { user, signOut } = useAuth();
+  const [tab, setTab] = useState<ProfileTab>("profile");
   const [topUsers, setTopUsers] = useState<any[]>([]);
   const [stats, setStats] = useState<{ posts: number; events: number; groups: number; rides: number } | null>(null);
+  const [friendCount, setFriendCount] = useState(0);
+  const [requestCount, setRequestCount] = useState(0);
   const [loading, setLoading] = useState(true);
   const [showEdit, setShowEdit] = useState(false);
+  const [showInvite, setShowInvite] = useState(false);
+  const [showFind, setShowFind] = useState(false);
 
   useEffect(() => {
     if (!user) return;
     const load = async () => {
       try {
-        const [lb, st] = await Promise.all([
+        const [lb, st, fr, rq] = await Promise.all([
           api.profiles.leaderboard(15),
           api.profiles.stats(user.id),
+          api.friends.list(user.id),
+          api.friends.requests(user.id),
         ]);
         setTopUsers(lb);
         setStats(st);
-      } catch (e) {
-        console.error(e);
-      } finally {
-        setLoading(false);
-      }
+        setFriendCount(fr.length);
+        setRequestCount(rq.length);
+      } catch (e) { console.error(e); }
+      finally { setLoading(false); }
     };
     load();
   }, [user?.id]);
 
   if (!user) return null;
-
   const u = user as any;
 
   return (
@@ -148,7 +436,10 @@ const ProfilePage = () => {
       <header className="sticky top-0 z-40 border-b border-border bg-card/95 backdrop-blur px-4 py-3">
         <div className="flex items-center justify-between">
           <h1 className="font-display text-xl font-bold text-foreground">Профиль</h1>
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-1">
+            <button onClick={() => setShowFind(true)} className="rounded-lg p-2 text-muted-foreground hover:bg-secondary hover:text-foreground transition-colors" title="Найти людей">
+              <Search className="h-5 w-5" />
+            </button>
             <button onClick={() => setShowEdit(true)} className="rounded-lg p-2 text-muted-foreground hover:bg-secondary hover:text-foreground transition-colors">
               <Settings className="h-5 w-5" />
             </button>
@@ -170,38 +461,21 @@ const ProfilePage = () => {
                   <Camera className="h-3.5 w-3.5" />
                 </button>
               </div>
-              <button onClick={() => setShowEdit(true)} className="rounded-xl border border-border bg-background px-3 py-1.5 text-xs font-semibold text-foreground hover:bg-secondary transition-colors">
-                Редактировать
+              <button
+                onClick={() => setShowInvite(true)}
+                className="flex items-center gap-1.5 rounded-xl bg-primary/10 border border-primary/20 px-3 py-1.5 text-xs font-semibold text-primary hover:bg-primary/20 transition-colors"
+              >
+                <Link className="h-3.5 w-3.5" /> Пригласить
               </button>
             </div>
 
             <h2 className="font-display text-xl font-bold text-card-foreground">{user.name}</h2>
 
             <div className="mt-1.5 space-y-1">
-              {u.institution && (
-                <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
-                  <Building className="h-3.5 w-3.5 flex-shrink-0" />
-                  <span>{u.institution}</span>
-                </div>
-              )}
-              {u.city && (
-                <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
-                  <MapPin className="h-3.5 w-3.5 flex-shrink-0" />
-                  <span>{u.city}</span>
-                </div>
-              )}
-              {u.phone && (
-                <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
-                  <Phone className="h-3.5 w-3.5 flex-shrink-0" />
-                  <span>{u.phone}</span>
-                </div>
-              )}
-              {u.email && (
-                <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
-                  <Mail className="h-3.5 w-3.5 flex-shrink-0" />
-                  <span>{u.email}</span>
-                </div>
-              )}
+              {u.institution && <div className="flex items-center gap-1.5 text-xs text-muted-foreground"><Building className="h-3.5 w-3.5 flex-shrink-0" /><span>{u.institution}</span></div>}
+              {u.city && <div className="flex items-center gap-1.5 text-xs text-muted-foreground"><MapPin className="h-3.5 w-3.5 flex-shrink-0" /><span>{u.city}</span></div>}
+              {u.phone && <div className="flex items-center gap-1.5 text-xs text-muted-foreground"><Phone className="h-3.5 w-3.5 flex-shrink-0" /><span>{u.phone}</span></div>}
+              {u.email && <div className="flex items-center gap-1.5 text-xs text-muted-foreground"><Mail className="h-3.5 w-3.5 flex-shrink-0" /><span>{u.email}</span></div>}
             </div>
 
             {u.bio && <p className="text-sm text-muted-foreground mt-2.5 leading-relaxed">{u.bio}</p>}
@@ -222,45 +496,73 @@ const ProfilePage = () => {
           </div>
         )}
 
-        <section>
-          <h2 className="font-display font-semibold text-sm text-foreground mb-3 flex items-center gap-2">
-            <Star className="h-4 w-4 text-amber-500" />
-            Рейтинг сообщества
-          </h2>
-          {loading ? (
-            <div className="flex justify-center py-8"><Loader2 className="h-6 w-6 animate-spin text-primary" /></div>
-          ) : topUsers.length === 0 ? (
-            <p className="text-center text-sm text-muted-foreground py-6">Зарегистрируйтесь первыми</p>
-          ) : (
-            <div className="space-y-2">
-              {topUsers.map((u, i) => (
-                <div key={u.id} className={`flex items-center gap-3 rounded-xl p-3 ${u.id === user.id ? "bg-primary/10 border border-primary/20" : "bg-card border border-border"}`}>
-                  <div className={`flex h-7 w-7 items-center justify-center rounded-full text-xs font-bold font-display flex-shrink-0 ${
-                    i === 0 ? "bg-amber-100 text-amber-600" : i === 1 ? "bg-slate-100 text-slate-500" : i === 2 ? "bg-orange-100 text-orange-700" : "bg-secondary text-muted-foreground"
-                  }`}>
-                    {i === 0 ? "🥇" : i === 1 ? "🥈" : i === 2 ? "🥉" : i + 1}
-                  </div>
-                  <img src={getAvatar(u)} alt={u.name} className="h-9 w-9 rounded-full bg-muted object-cover flex-shrink-0" />
-                  <div className="flex-1 min-w-0">
-                    <p className="font-display font-semibold text-sm text-foreground truncate">
-                      {u.name}{u.id === user.id ? <span className="text-primary ml-1">(Вы)</span> : ""}
-                    </p>
-                    {(u.institution || u.city) && (
-                      <p className="text-xs text-muted-foreground truncate">{[u.institution, u.city].filter(Boolean).join(" · ")}</p>
-                    )}
-                  </div>
-                  <div className="flex items-center gap-1 text-amber-600 flex-shrink-0">
-                    <Trophy className="h-3.5 w-3.5" />
-                    <span className="text-xs font-bold">{u.rating || 0}</span>
-                  </div>
+        <div className="rounded-xl border border-border overflow-hidden">
+          <div className="flex divide-x divide-border">
+            {([
+              { key: "profile", label: "Рейтинг", icon: Star },
+              { key: "friends", label: `Друзья${friendCount > 0 ? ` (${friendCount})` : ""}`, icon: Users },
+            ] as { key: ProfileTab; label: string; icon: any }[]).map(({ key, label, icon: Icon }) => (
+              <button
+                key={key}
+                onClick={() => setTab(key)}
+                className={`flex-1 flex items-center justify-center gap-1.5 py-2.5 text-xs font-semibold transition-colors relative ${tab === key ? "bg-primary/5 text-primary" : "text-muted-foreground hover:bg-secondary"}`}
+              >
+                <Icon className="h-3.5 w-3.5" />
+                {label}
+                {key === "friends" && requestCount > 0 && (
+                  <span className="absolute top-1 right-2 flex h-4 w-4 items-center justify-center rounded-full bg-destructive text-white text-[9px] font-bold">{requestCount}</span>
+                )}
+              </button>
+            ))}
+          </div>
+
+          <div className="p-4">
+            {tab === "profile" && (
+              loading ? (
+                <div className="flex justify-center py-8"><Loader2 className="h-6 w-6 animate-spin text-primary" /></div>
+              ) : topUsers.length === 0 ? (
+                <p className="text-center text-sm text-muted-foreground py-6">Зарегистрируйтесь первыми</p>
+              ) : (
+                <div className="space-y-2">
+                  {topUsers.map((u, i) => (
+                    <div key={u.id} className={`flex items-center gap-3 rounded-xl p-2.5 ${u.id === user.id ? "bg-primary/10 border border-primary/20" : "hover:bg-secondary"}`}>
+                      <div className={`flex h-7 w-7 items-center justify-center rounded-full text-xs font-bold flex-shrink-0 ${i === 0 ? "bg-amber-100 text-amber-600" : i === 1 ? "bg-slate-100 text-slate-500" : i === 2 ? "bg-orange-100 text-orange-700" : "bg-secondary text-muted-foreground"}`}>
+                        {i === 0 ? "🥇" : i === 1 ? "🥈" : i === 2 ? "🥉" : i + 1}
+                      </div>
+                      <img src={getAvatar(u)} alt={u.name} className="h-9 w-9 rounded-full bg-muted object-cover flex-shrink-0" />
+                      <div className="flex-1 min-w-0">
+                        <p className="font-display font-semibold text-sm text-foreground truncate">
+                          {u.name}{u.id === user.id ? <span className="text-primary ml-1 text-xs">(Вы)</span> : ""}
+                        </p>
+                        {(u.institution || u.city) && (
+                          <p className="text-xs text-muted-foreground truncate">{[u.institution, u.city].filter(Boolean).join(" · ")}</p>
+                        )}
+                      </div>
+                      <div className="flex items-center gap-1 text-amber-600 flex-shrink-0">
+                        <Trophy className="h-3.5 w-3.5" />
+                        <span className="text-xs font-bold">{u.rating || 0}</span>
+                      </div>
+                    </div>
+                  ))}
                 </div>
-              ))}
-            </div>
-          )}
-        </section>
+              )
+            )}
+            {tab === "friends" && <FriendsTab user={user} />}
+          </div>
+        </div>
+
+        <button
+          onClick={() => setShowFind(true)}
+          className="w-full flex items-center justify-between rounded-xl border border-dashed border-primary/40 bg-primary/5 px-4 py-3 text-sm font-semibold text-primary hover:bg-primary/10 transition-colors"
+        >
+          <span className="flex items-center gap-2"><Search className="h-4 w-4" /> Найти людей</span>
+          <ChevronRight className="h-4 w-4" />
+        </button>
       </div>
 
       {showEdit && <EditProfileModal onClose={() => setShowEdit(false)} />}
+      {showInvite && <InviteModal user={user} onClose={() => setShowInvite(false)} />}
+      {showFind && <FindPeopleModal user={user} onClose={() => setShowFind(false)} />}
     </div>
   );
 };

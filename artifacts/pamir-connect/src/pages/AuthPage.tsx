@@ -288,16 +288,45 @@ const EmailLogin = () => {
 
 const AuthPage = () => {
   const [method, setMethod] = useState<AuthMethod>("phone");
+  const [inviter, setInviter] = useState<any>(null);
+
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const inviteId = params.get("invite");
+    if (inviteId) {
+      fetch(`/api/invite/${inviteId}`)
+        .then(r => r.ok ? r.json() : null)
+        .then(data => { if (data?.name) setInviter(data); })
+        .catch(() => {});
+    }
+  }, []);
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-primary/10 via-background to-accent/10 flex items-center justify-center p-4">
       <div className="w-full max-w-sm">
+        {inviter && (
+          <div className="mb-4 rounded-2xl border border-primary/20 bg-primary/10 px-4 py-3 flex items-center gap-3">
+            <img
+              src={inviter.avatarUrl || `https://api.dicebear.com/7.x/avataaars/svg?seed=${inviter.name}`}
+              alt={inviter.name}
+              className="h-10 w-10 rounded-full bg-muted object-cover flex-shrink-0"
+            />
+            <div>
+              <p className="text-xs text-muted-foreground">Вас приглашает</p>
+              <p className="font-display font-bold text-sm text-foreground">{inviter.name}</p>
+              {inviter.city && <p className="text-xs text-muted-foreground">{inviter.city}</p>}
+            </div>
+          </div>
+        )}
+
         <div className="text-center mb-6">
           <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-2xl bg-primary shadow-lg">
             <Mountain className="h-8 w-8 text-primary-foreground" />
           </div>
           <h1 className="font-display text-2xl font-bold text-foreground">SaryKol City</h1>
-          <p className="text-sm text-muted-foreground mt-1">Социальная сеть для всех</p>
+          <p className="text-sm text-muted-foreground mt-1">
+            {inviter ? `Присоединяйтесь к ${inviter.name}!` : "Социальная сеть для всех"}
+          </p>
         </div>
 
         <div className="rounded-2xl border border-border bg-card p-5 shadow-sm">

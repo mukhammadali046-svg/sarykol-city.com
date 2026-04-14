@@ -18,7 +18,6 @@ async function req<T>(path: string, options?: RequestInit): Promise<T> {
     ...(token ? { Authorization: `Bearer ${token}` } : {}),
     ...(options?.headers as Record<string, string> || {}),
   };
-
   const res = await fetch(`${BASE}${path}`, { ...options, headers });
   if (!res.ok) {
     const err = await res.json().catch(() => ({ error: res.statusText }));
@@ -64,6 +63,24 @@ export const api = {
     stats: (id: string) => req<{ posts: number; events: number; groups: number; rides: number }>(`/profiles/${id}/stats`),
     leaderboard: (limit = 20) => req<any[]>(`/profiles/leaderboard?limit=${limit}`),
     update: (id: string, data: any) => req<any>(`/profiles/${id}`, { method: "PATCH", body: JSON.stringify(data) }),
+  },
+  friends: {
+    list: (userId: string) => req<any[]>(`/friends?userId=${userId}`),
+    requests: (userId: string) => req<any[]>(`/friends/requests?userId=${userId}`),
+    status: (userId: string, targetId: string) =>
+      req<{ status: string; id?: string; isRequester?: boolean }>(`/friends/status?userId=${userId}&targetId=${targetId}`),
+    suggestions: (userId: string, search?: string) => {
+      const qs = new URLSearchParams({ userId });
+      if (search) qs.set("search", search);
+      return req<any[]>(`/friends/suggestions?${qs.toString()}`);
+    },
+    sendRequest: (requesterId: string, receiverId: string) =>
+      req<any>("/friends/request", { method: "POST", body: JSON.stringify({ requesterId, receiverId }) }),
+    respond: (friendshipId: string, action: "accept" | "reject", userId: string) =>
+      req<any>(`/friends/${friendshipId}`, { method: "PATCH", body: JSON.stringify({ action, userId }) }),
+    remove: (friendshipId: string, userId: string) =>
+      req<void>(`/friends/${friendshipId}`, { method: "DELETE", body: JSON.stringify({ userId }) }),
+    getInviter: (userId: string) => req<any>(`/invite/${userId}`),
   },
   posts: {
     list: (userId?: string) => req<any[]>(`/posts${userId ? `?userId=${userId}` : ""}`),

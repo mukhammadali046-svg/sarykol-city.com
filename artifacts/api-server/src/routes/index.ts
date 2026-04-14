@@ -9,6 +9,7 @@ import messagesRouter from "./messages";
 import notificationsRouter from "./notifications";
 import uploadRouter from "./upload";
 import ridesRouter from "./rides";
+import friendsRouter from "./friends";
 
 const router: IRouter = Router();
 
@@ -22,5 +23,6 @@ router.use(messagesRouter);
 router.use(notificationsRouter);
 router.use(uploadRouter);
 router.use(ridesRouter);
+router.use(friendsRouter);
 
 export default router;
