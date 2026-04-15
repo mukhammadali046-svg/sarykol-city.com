@@ -121,4 +121,22 @@ router.patch("/profiles/:id", async (req, res) => {
   }
 });
 
+/* Public invite endpoint — no auth required */
+router.get("/invite/:id", async (req, res) => {
+  try {
+    const [profile] = await db.select().from(profilesTable).where(eq(profilesTable.id, req.params.id));
+    if (!profile) return res.status(404).json({ error: "Пользователь не найден" });
+    return res.json({
+      id: profile.id,
+      name: profile.name,
+      avatarUrl: profile.avatarUrl || null,
+      city: profile.city || null,
+      institution: profile.institution || null,
+      bio: profile.bio || null,
+    });
+  } catch (err) {
+    return res.status(500).json({ error: String(err) });
+  }
+});
+
 export default router;

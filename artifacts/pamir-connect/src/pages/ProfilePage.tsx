@@ -3,7 +3,7 @@ import {
   Settings, Loader2, LogOut, Camera, X, Check,
   FileText, CalendarDays, Users, Car, Phone, Mail, MapPin, Building,
   UserPlus, UserCheck, UserMinus, Search, Link, Share2, UserX, Bell,
-  ChevronRight, Copy, MessageCircle,
+  ChevronRight, Copy, MessageCircle, Mountain,
 } from "lucide-react";
 import { useLocation } from "wouter";
 import { api } from "@/lib/api";
@@ -95,66 +95,97 @@ const EditProfileModal = ({ onClose }: { onClose: () => void }) => {
 
 const InviteModal = ({ user, onClose }: { user: any; onClose: () => void }) => {
   const [copied, setCopied] = useState(false);
-  const inviteLink = `${window.location.origin}${window.location.pathname}?invite=${user.id}`;
+  const base = window.location.origin + (import.meta.env.BASE_URL?.replace(/\/$/, "") || "");
+  const inviteLink = `${base}/invite/${user.id}`;
 
   const handleCopy = async () => {
-    try {
-      await navigator.clipboard.writeText(inviteLink);
-      setCopied(true);
-      setTimeout(() => setCopied(false), 2500);
-    } catch {
-      const textarea = document.createElement("textarea");
-      textarea.value = inviteLink;
-      document.body.appendChild(textarea);
-      textarea.select();
+    try { await navigator.clipboard.writeText(inviteLink); }
+    catch {
+      const ta = document.createElement("textarea");
+      ta.value = inviteLink;
+      document.body.appendChild(ta);
+      ta.select();
       document.execCommand("copy");
-      document.body.removeChild(textarea);
-      setCopied(true);
-      setTimeout(() => setCopied(false), 2500);
+      document.body.removeChild(ta);
     }
+    setCopied(true);
+    setTimeout(() => setCopied(false), 2500);
   };
 
   const handleShare = async () => {
     if (navigator.share) {
-      await navigator.share({ title: "SaryKol City", text: `${user.name} приглашает вас в SaryKol City`, url: inviteLink });
-    } else {
-      handleCopy();
+      try {
+        await navigator.share({ title: "SaryKol City", text: `${user.name} приглашает вас в SaryKol City 🏔️`, url: inviteLink });
+        return;
+      } catch {}
     }
+    handleCopy();
   };
 
+  const avatar = user.avatarUrl || `https://api.dicebear.com/7.x/avataaars/svg?seed=${user.name}`;
+
   return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/40 backdrop-blur-sm" onClick={onClose}>
-      <div className="w-full max-w-sm rounded-2xl bg-card p-6 shadow-xl" onClick={e => e.stopPropagation()}>
-        <div className="flex items-center justify-between mb-5">
-          <h2 className="font-display font-bold text-base">Пригласить друга</h2>
-          <button onClick={onClose}><X className="h-5 w-5 text-muted-foreground" /></button>
-        </div>
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm px-4" onClick={onClose}>
+      <div className="w-full max-w-sm rounded-3xl overflow-hidden shadow-2xl" onClick={e => e.stopPropagation()}>
 
-        <div className="text-center mb-6">
-          <div className="mx-auto h-16 w-16 rounded-full bg-primary/10 flex items-center justify-center mb-3">
-            <UserPlus className="h-8 w-8 text-primary" />
+        {/* Hero gradient top */}
+        <div className="relative bg-gradient-to-br from-primary via-primary/90 to-emerald-600 px-6 pt-8 pb-10 text-center overflow-hidden">
+          {/* Decorative blobs */}
+          <div className="absolute -top-6 -right-6 h-24 w-24 rounded-full bg-white/10" />
+          <div className="absolute -bottom-4 -left-8 h-20 w-20 rounded-full bg-white/10" />
+          <div className="absolute top-1/2 right-4 h-10 w-10 rounded-full bg-white/5" />
+
+          <button onClick={onClose} className="absolute top-4 right-4 rounded-full bg-white/20 p-1.5 hover:bg-white/30 transition-colors">
+            <X className="h-4 w-4 text-white" />
+          </button>
+
+          {/* Avatar with pulse ring */}
+          <div className="relative inline-block mb-4">
+            <div className="absolute inset-0 rounded-full bg-white/30 animate-ping" style={{ animationDuration: "2s" }} />
+            <div className="absolute -inset-2 rounded-full bg-white/15" />
+            <img src={avatar} alt={user.name}
+              className="relative h-20 w-20 rounded-full object-cover border-4 border-white shadow-xl" />
           </div>
-          <p className="text-sm text-muted-foreground">Поделитесь ссылкой — друг перейдёт на страницу регистрации с вашим именем</p>
+
+          <h2 className="font-display text-xl font-bold text-white mb-1">{user.name}</h2>
+          <p className="text-white/80 text-sm">приглашает вас в сообщество</p>
+
+          {/* App name badge */}
+          <div className="inline-flex items-center gap-1.5 mt-3 rounded-full bg-white/20 px-3 py-1">
+            <Mountain className="h-3.5 w-3.5 text-white" />
+            <span className="text-white font-display font-bold text-sm">SaryKol City</span>
+          </div>
         </div>
 
-        <div className="rounded-xl bg-secondary border border-border p-3 mb-4">
-          <p className="text-xs text-muted-foreground mb-1">Ссылка-приглашение</p>
-          <p className="text-xs font-mono text-foreground break-all">{inviteLink}</p>
-        </div>
+        {/* Bottom white card */}
+        <div className="bg-card px-6 py-5">
+          <p className="text-center text-sm text-muted-foreground mb-5 leading-relaxed">
+            Отправьте ссылку другу — он увидит ваш профиль и сможет присоединиться
+          </p>
 
-        <div className="grid grid-cols-2 gap-3">
-          <button
-            onClick={handleCopy}
-            className={`rounded-xl py-3 text-sm font-semibold flex items-center justify-center gap-2 transition-all border ${copied ? "bg-primary/10 text-primary border-primary/20" : "bg-secondary text-foreground border-border hover:bg-muted"}`}
-          >
-            {copied ? <><Check className="h-4 w-4" /> Скопировано!</> : <><Copy className="h-4 w-4" /> Скопировать</>}
+          {/* Link box */}
+          <div className="rounded-2xl bg-secondary border border-border px-4 py-3 mb-5 flex items-center gap-3">
+            <div className="flex-1 min-w-0">
+              <p className="text-[10px] text-muted-foreground font-medium uppercase tracking-wider mb-0.5">Ваша ссылка</p>
+              <p className="text-xs font-mono text-foreground truncate">{inviteLink}</p>
+            </div>
+            <button onClick={handleCopy}
+              className={`flex-shrink-0 rounded-xl px-3 py-2 text-xs font-semibold transition-all ${copied ? "bg-green-500 text-white" : "bg-primary/10 text-primary hover:bg-primary/20"}`}>
+              {copied ? <><Check className="h-3.5 w-3.5 inline mr-1" />Скопировано</> : <><Copy className="h-3.5 w-3.5 inline mr-1" />Копировать</>}
+            </button>
+          </div>
+
+          {/* Share button - always visible and prominent */}
+          <button onClick={handleShare}
+            className="w-full rounded-2xl bg-primary py-4 font-display font-bold text-primary-foreground flex items-center justify-center gap-2.5 text-base shadow-lg shadow-primary/30 hover:opacity-95 active:scale-[0.98] transition-all">
+            <Share2 className="h-5 w-5" />
+            Поделиться ссылкой
           </button>
-          <button
-            onClick={handleShare}
-            className="rounded-xl py-3 text-sm font-semibold bg-primary text-primary-foreground flex items-center justify-center gap-2 hover:opacity-90 transition-opacity"
-          >
-            <Share2 className="h-4 w-4" /> Поделиться
-          </button>
+
+          {/* Platforms hint */}
+          <p className="text-center text-[11px] text-muted-foreground mt-3">
+            WhatsApp · Telegram · Instagram · или любой мессенджер
+          </p>
         </div>
       </div>
     </div>
