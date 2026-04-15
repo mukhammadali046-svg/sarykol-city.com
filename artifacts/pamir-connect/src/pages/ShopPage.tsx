@@ -25,7 +25,7 @@ export default function ShopPage() {
     category: "",
     description: "",
     price: "",
-    contactPhone: user?.phone || "",
+    contactPhone: "",
     contactName: user?.name || "",
     city: user?.city || "",
   });
@@ -77,7 +77,7 @@ export default function ShopPage() {
               category: "",
               description: "",
               price: "",
-              contactPhone: user?.phone || "",
+              contactPhone: "",
               contactName: user?.name || "",
               city: user?.city || "",
             });
