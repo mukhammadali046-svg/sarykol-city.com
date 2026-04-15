@@ -5,7 +5,7 @@ import fs from "fs";
 
 const router: IRouter = Router();
 
-const UPLOAD_DIR = "/tmp/pamir-uploads";
+const UPLOAD_DIR = path.join(process.cwd(), "uploads");
 if (!fs.existsSync(UPLOAD_DIR)) fs.mkdirSync(UPLOAD_DIR, { recursive: true });
 
 const storage = multer.diskStorage({
