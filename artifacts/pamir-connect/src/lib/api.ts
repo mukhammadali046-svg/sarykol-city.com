@@ -152,15 +152,20 @@ export const api = {
   },
   upload,
   shop: {
-    apply: (data: {
-      productName: string;
-      category: string;
-      description: string;
-      price?: string;
-      contactPhone?: string;
-      contactName?: string;
-      city?: string;
-    }) => req<{ success: boolean; applicationId: string }>("/shop/apply", { method: "POST", body: JSON.stringify(data) }),
-    applications: () => req<any[]>("/shop/applications"),
+    listings: (params?: { category?: string; search?: string }) => {
+      const qs = new URLSearchParams();
+      if (params?.category) qs.set("category", params.category);
+      if (params?.search) qs.set("search", params.search);
+      const q = qs.toString();
+      return req<any[]>(`/shop/listings${q ? `?${q}` : ""}`);
+    },
+    myListings: () => req<any[]>("/shop/listings/mine"),
+    addListing: (data: any) => req<any>("/shop/listings", { method: "POST", body: JSON.stringify(data) }),
+    deleteListing: (id: string) => req<void>(`/shop/listings/${id}`, { method: "DELETE" }),
+    sellerMe: () => req<any | null>("/shop/seller/me"),
+    applyAsSeller: (data: any) => req<any>("/shop/seller/apply", { method: "POST", body: JSON.stringify(data) }),
+    adminSellers: () => req<any[]>("/shop/admin/sellers"),
+    adminAction: (id: string, action: "approve" | "reject") =>
+      req<any>(`/shop/admin/sellers/${id}`, { method: "PATCH", body: JSON.stringify({ action }) }),
   },
 };
