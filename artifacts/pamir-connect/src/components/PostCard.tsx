@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Heart, MessageCircle, Trash2, Loader2 } from "lucide-react";
 import type { Post } from "@/types";
 import UserBadge from "./UserBadge";
+import FeedVideo from "./FeedVideo";
 import { api } from "@/lib/api";
 import { useAuth } from "@/contexts/AuthContext";
 import { useLocation } from "wouter";
@@ -117,7 +118,7 @@ const PostCard = ({ post, onDelete }: PostCardProps) => {
       {image && (
         <div className="mb-3 overflow-hidden rounded-xl border border-border">
           {isVideo ? (
-            <video src={image} className="w-full max-h-72 object-cover bg-muted" controls playsInline />
+            <FeedVideo src={image} />
           ) : (
             <img src={image} alt="" className="w-full max-h-72 object-cover bg-muted" loading="lazy" />
           )}
