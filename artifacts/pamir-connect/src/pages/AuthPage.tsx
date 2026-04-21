@@ -1,5 +1,5 @@
 import { useState, useRef, useEffect } from "react";
-import { Loader2, Mountain, Phone, Mail, ArrowLeft, CheckCircle2 } from "lucide-react";
+import { Loader2, Mountain, Phone, Mail, ArrowLeft, CheckCircle2, Send, Users, ShieldCheck, Sparkles } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
 import { api } from "@/lib/api";
 
@@ -8,9 +8,9 @@ type PhoneStep = "enterPhone" | "enterCode";
 type EmailMode = "login" | "register";
 
 const COUNTRY_CODES = [
-  { code: "+7", flag: "🇷🇺", name: "Россия" },
   { code: "+992", flag: "🇹🇯", name: "Таджикистан" },
   { code: "+996", flag: "🇰🇬", name: "Кыргызстан" },
+  { code: "+7", flag: "🇷🇺", name: "Россия" },
   { code: "+7", flag: "🇰🇿", name: "Казахстан" },
   { code: "+380", flag: "🇺🇦", name: "Украина" },
   { code: "+49", flag: "🇩🇪", name: "Германия" },
@@ -19,7 +19,7 @@ const COUNTRY_CODES = [
 const PhoneLogin = () => {
   const { signInWithPhone } = useAuth();
   const [step, setStep] = useState<PhoneStep>("enterPhone");
-  const [countryCode, setCountryCode] = useState("+7");
+  const [countryCode, setCountryCode] = useState("+992");
   const [phoneNumber, setPhoneNumber] = useState("");
   const [fullPhone, setFullPhone] = useState("");
   const [code, setCode] = useState(["", "", "", "", "", ""]);
@@ -98,53 +98,55 @@ const PhoneLogin = () => {
 
   if (step === "enterPhone") {
     return (
-      <form onSubmit={handleRequestCode} className="space-y-4">
-        <div className="text-center py-2">
-          <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-primary/10 mb-3">
-            <Phone className="h-6 w-6 text-primary" />
-          </div>
-          <p className="text-sm text-muted-foreground">Введите ваш номер телефона. Мы отправим вам код подтверждения.</p>
-        </div>
-
+      <form onSubmit={handleRequestCode} className="space-y-4 animate-in fade-in slide-in-from-bottom-2 duration-300">
         <div>
-          <label className="block text-xs font-medium text-muted-foreground mb-1.5">Номер телефона</label>
+          <label className="block text-xs font-semibold text-foreground/70 mb-2">Номер телефона</label>
           <div className="flex gap-2">
-            <select
-              value={countryCode}
-              onChange={e => setCountryCode(e.target.value)}
-              className="rounded-lg border border-border bg-background px-2 py-2.5 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-primary flex-shrink-0"
-            >
-              {COUNTRY_CODES.map(c => (
-                <option key={c.code + c.name} value={c.code}>{c.flag} {c.code}</option>
-              ))}
-            </select>
+            <div className="relative">
+              <select
+                value={countryCode}
+                onChange={e => setCountryCode(e.target.value)}
+                className="appearance-none rounded-2xl border-2 border-primary/30 bg-white pl-3 pr-7 py-3 text-sm font-semibold text-foreground focus:outline-none focus:border-primary focus:ring-4 focus:ring-primary/10 transition-all"
+              >
+                {COUNTRY_CODES.map(c => (
+                  <option key={c.code + c.name} value={c.code}>{c.flag} {c.code}</option>
+                ))}
+              </select>
+              <span className="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 text-xs text-muted-foreground">▾</span>
+            </div>
             <input
               type="tel"
               value={phoneNumber}
               onChange={e => { setPhoneNumber(e.target.value); setError(""); }}
-              placeholder="999 123 45 67"
+              placeholder="900 12 34 56"
               autoComplete="tel"
               inputMode="tel"
-              className="flex-1 rounded-lg border border-border bg-background px-3 py-2.5 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary"
+              className="flex-1 rounded-2xl border-2 border-border bg-white px-4 py-3 text-base font-medium text-foreground placeholder:text-muted-foreground/60 focus:outline-none focus:border-primary focus:ring-4 focus:ring-primary/10 transition-all"
             />
           </div>
+          <p className="text-[11px] text-muted-foreground mt-1.5 ml-1">Формат: +992 XXX XX XX XX</p>
         </div>
 
-        {error && <div className="rounded-lg bg-destructive/10 px-3 py-2 text-xs text-destructive font-medium">{error}</div>}
+        {error && <div className="rounded-xl bg-destructive/10 px-3 py-2.5 text-xs text-destructive font-medium animate-in fade-in">{error}</div>}
 
         <button
           type="submit"
           disabled={loading}
-          className="w-full rounded-xl bg-primary py-3 font-display font-semibold text-primary-foreground disabled:opacity-60 flex items-center justify-center gap-2"
+          className="w-full rounded-2xl bg-gradient-to-r from-primary to-teal-500 py-4 font-display text-base font-bold text-primary-foreground shadow-lg shadow-primary/30 disabled:opacity-60 flex items-center justify-center gap-2 hover:shadow-xl hover:shadow-primary/40 active:scale-[0.98] transition-all"
         >
-          {loading ? <><Loader2 className="h-4 w-4 animate-spin" /> Отправляю...</> : "Получить код"}
+          {loading ? <><Loader2 className="h-5 w-5 animate-spin" /> Отправляю...</> : <>Начать сейчас <Sparkles className="h-4 w-4" /></>}
         </button>
+
+        <p className="text-center text-[11px] text-muted-foreground leading-relaxed flex items-center justify-center gap-1">
+          <ShieldCheck className="h-3.5 w-3.5 text-primary" />
+          Без спама. Мы отправим только код подтверждения
+        </p>
       </form>
     );
   }
 
   return (
-    <form onSubmit={handleVerifySubmit} className="space-y-4">
+    <form onSubmit={handleVerifySubmit} className="space-y-4 animate-in fade-in slide-in-from-bottom-2 duration-300">
       <button
         type="button"
         onClick={() => { setStep("enterPhone"); setCode(["", "", "", "", "", ""]); setError(""); }}
@@ -154,12 +156,12 @@ const PhoneLogin = () => {
       </button>
 
       <div className="text-center py-1">
-        <p className="text-sm font-medium text-foreground">{fullPhone}</p>
+        <p className="text-sm font-semibold text-foreground">{fullPhone}</p>
         <p className="text-xs text-muted-foreground mt-0.5">Введите код подтверждения</p>
       </div>
 
       {demoCode && (
-        <div className="rounded-xl bg-amber-50 border border-amber-200 px-4 py-3 flex items-center gap-3">
+        <div className="rounded-2xl bg-amber-50 border-2 border-amber-200 px-4 py-3 flex items-center gap-3">
           <CheckCircle2 className="h-5 w-5 text-amber-600 flex-shrink-0" />
           <div>
             <p className="text-xs font-semibold text-amber-800">Ваш код подтверждения:</p>
@@ -170,19 +172,19 @@ const PhoneLogin = () => {
 
       {isNew && (
         <div>
-          <label className="block text-xs font-medium text-muted-foreground mb-1">Ваше имя *</label>
+          <label className="block text-xs font-semibold text-foreground/70 mb-1.5">Ваше имя *</label>
           <input
             value={name}
             onChange={e => setName(e.target.value)}
             placeholder="Как вас зовут?"
             autoComplete="name"
-            className="w-full rounded-lg border border-border bg-background px-3 py-2.5 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary"
+            className="w-full rounded-2xl border-2 border-border bg-white px-4 py-3 text-sm text-foreground placeholder:text-muted-foreground/60 focus:outline-none focus:border-primary focus:ring-4 focus:ring-primary/10 transition-all"
           />
         </div>
       )}
 
       <div>
-        <label className="block text-xs font-medium text-muted-foreground mb-2">Код из 6 цифр</label>
+        <label className="block text-xs font-semibold text-foreground/70 mb-2">Код из 6 цифр</label>
         <div className="flex gap-2 justify-center">
           {code.map((digit, idx) => (
             <input
@@ -194,25 +196,25 @@ const PhoneLogin = () => {
               value={digit}
               onChange={e => handleCodeInput(idx, e.target.value)}
               onKeyDown={e => handleCodeKeyDown(idx, e)}
-              className="h-12 w-10 rounded-lg border border-border bg-background text-center text-lg font-bold text-foreground focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary"
+              className="h-13 w-11 rounded-xl border-2 border-border bg-white text-center text-xl font-bold text-foreground focus:outline-none focus:ring-4 focus:ring-primary/20 focus:border-primary transition-all"
             />
           ))}
         </div>
       </div>
 
-      {error && <div className="rounded-lg bg-destructive/10 px-3 py-2 text-xs text-destructive font-medium">{error}</div>}
+      {error && <div className="rounded-xl bg-destructive/10 px-3 py-2.5 text-xs text-destructive font-medium">{error}</div>}
 
       <button
         type="submit"
         disabled={loading || code.some(c => !c) || (isNew && !name.trim())}
-        className="w-full rounded-xl bg-primary py-3 font-display font-semibold text-primary-foreground disabled:opacity-60 flex items-center justify-center gap-2"
+        className="w-full rounded-2xl bg-gradient-to-r from-primary to-teal-500 py-4 font-display text-base font-bold text-primary-foreground shadow-lg shadow-primary/30 disabled:opacity-60 flex items-center justify-center gap-2 hover:shadow-xl active:scale-[0.98] transition-all"
       >
-        {loading ? <><Loader2 className="h-4 w-4 animate-spin" /> Вход...</> : "Подтвердить"}
+        {loading ? <><Loader2 className="h-5 w-5 animate-spin" /> Вход...</> : "Подтвердить"}
       </button>
 
       <p className="text-center text-xs text-muted-foreground">
         Не получили код?{" "}
-        <button type="button" onClick={() => handleRequestCode({ preventDefault: () => {} } as any)} className="text-primary font-medium">
+        <button type="button" onClick={() => handleRequestCode({ preventDefault: () => {} } as any)} className="text-primary font-semibold hover:underline">
           Отправить снова
         </button>
       </p>
@@ -249,37 +251,39 @@ const EmailLogin = () => {
     }
   };
 
+  const inputCls = "w-full rounded-2xl border-2 border-border bg-white px-4 py-3 text-sm text-foreground placeholder:text-muted-foreground/60 focus:outline-none focus:border-primary focus:ring-4 focus:ring-primary/10 transition-all";
+
   return (
-    <div className="space-y-4">
-      <div className="flex rounded-xl bg-secondary p-1 mb-2">
-        <button onClick={() => { setMode("login"); setError(""); }} className={`flex-1 rounded-lg py-2 text-sm font-semibold transition-all ${mode === "login" ? "bg-card shadow-sm text-foreground" : "text-muted-foreground"}`}>Войти</button>
-        <button onClick={() => { setMode("register"); setError(""); }} className={`flex-1 rounded-lg py-2 text-sm font-semibold transition-all ${mode === "register" ? "bg-card shadow-sm text-foreground" : "text-muted-foreground"}`}>Регистрация</button>
+    <div className="space-y-4 animate-in fade-in slide-in-from-bottom-2 duration-300">
+      <div className="flex rounded-2xl bg-secondary/60 p-1">
+        <button onClick={() => { setMode("login"); setError(""); }} className={`flex-1 rounded-xl py-2 text-sm font-semibold transition-all ${mode === "login" ? "bg-white shadow-sm text-foreground" : "text-muted-foreground"}`}>Войти</button>
+        <button onClick={() => { setMode("register"); setError(""); }} className={`flex-1 rounded-xl py-2 text-sm font-semibold transition-all ${mode === "register" ? "bg-white shadow-sm text-foreground" : "text-muted-foreground"}`}>Регистрация</button>
       </div>
 
       <form onSubmit={handleSubmit} className="space-y-3">
         {mode === "register" && (
           <div>
-            <label className="block text-xs font-medium text-muted-foreground mb-1">Полное имя *</label>
-            <input value={form.name} onChange={e => update("name", e.target.value)} placeholder="Ваше имя" className="w-full rounded-lg border border-border bg-background px-3 py-2.5 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary" />
+            <label className="block text-xs font-semibold text-foreground/70 mb-1.5">Полное имя *</label>
+            <input value={form.name} onChange={e => update("name", e.target.value)} placeholder="Ваше имя" className={inputCls} />
           </div>
         )}
         <div>
-          <label className="block text-xs font-medium text-muted-foreground mb-1">Email *</label>
-          <input type="email" value={form.email} onChange={e => update("email", e.target.value)} placeholder="email@example.com" autoComplete="email" className="w-full rounded-lg border border-border bg-background px-3 py-2.5 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary" />
+          <label className="block text-xs font-semibold text-foreground/70 mb-1.5">Email *</label>
+          <input type="email" value={form.email} onChange={e => update("email", e.target.value)} placeholder="email@example.com" autoComplete="email" className={inputCls} />
         </div>
         <div>
-          <label className="block text-xs font-medium text-muted-foreground mb-1">Пароль *</label>
-          <input type="password" value={form.password} onChange={e => update("password", e.target.value)} placeholder={mode === "register" ? "Минимум 6 символов" : "••••••••"} autoComplete={mode === "login" ? "current-password" : "new-password"} className="w-full rounded-lg border border-border bg-background px-3 py-2.5 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary" />
+          <label className="block text-xs font-semibold text-foreground/70 mb-1.5">Пароль *</label>
+          <input type="password" value={form.password} onChange={e => update("password", e.target.value)} placeholder={mode === "register" ? "Минимум 6 символов" : "••••••••"} autoComplete={mode === "login" ? "current-password" : "new-password"} className={inputCls} />
         </div>
         {mode === "register" && (
           <div>
-            <label className="block text-xs font-medium text-muted-foreground mb-1">Город</label>
-            <input value={form.city} onChange={e => update("city", e.target.value)} placeholder="Ваш город" className="w-full rounded-lg border border-border bg-background px-3 py-2.5 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary" />
+            <label className="block text-xs font-semibold text-foreground/70 mb-1.5">Город</label>
+            <input value={form.city} onChange={e => update("city", e.target.value)} placeholder="Ваш город" className={inputCls} />
           </div>
         )}
-        {error && <div className="rounded-lg bg-destructive/10 px-3 py-2 text-xs text-destructive font-medium">{error}</div>}
-        <button type="submit" disabled={loading} className="w-full rounded-xl bg-primary py-3 font-display font-semibold text-primary-foreground disabled:opacity-60 flex items-center justify-center gap-2 mt-1">
-          {loading ? <><Loader2 className="h-4 w-4 animate-spin" />{mode === "login" ? "Вход..." : "Создание..."}</> : (mode === "login" ? "Войти" : "Создать аккаунт")}
+        {error && <div className="rounded-xl bg-destructive/10 px-3 py-2.5 text-xs text-destructive font-medium">{error}</div>}
+        <button type="submit" disabled={loading} className="w-full rounded-2xl bg-gradient-to-r from-primary to-teal-500 py-4 font-display text-base font-bold text-primary-foreground shadow-lg shadow-primary/30 disabled:opacity-60 flex items-center justify-center gap-2 hover:shadow-xl active:scale-[0.98] transition-all">
+          {loading ? <><Loader2 className="h-5 w-5 animate-spin" />{mode === "login" ? "Вход..." : "Создание..."}</> : (mode === "login" ? "Войти" : "Создать аккаунт")}
         </button>
       </form>
     </div>
@@ -301,11 +305,19 @@ const AuthPage = () => {
     }
   }, []);
 
+  const handleTelegram = () => {
+    window.open("https://t.me/sarykol_city_bot", "_blank");
+  };
+
   return (
-    <div className="min-h-screen bg-gradient-to-br from-primary/10 via-background to-accent/10 flex items-center justify-center p-4">
-      <div className="w-full max-w-sm">
+    <div className="min-h-screen relative overflow-hidden bg-gradient-to-b from-emerald-50 via-teal-50/50 to-white flex items-center justify-center p-4">
+      <div className="pointer-events-none absolute -top-32 -left-32 h-80 w-80 rounded-full bg-primary/15 blur-3xl" />
+      <div className="pointer-events-none absolute -bottom-32 -right-32 h-96 w-96 rounded-full bg-teal-300/20 blur-3xl" />
+      <div className="pointer-events-none absolute top-1/3 right-0 h-40 w-40 rounded-full bg-amber-200/30 blur-2xl" />
+
+      <div className="relative w-full max-w-sm">
         {inviter && (
-          <div className="mb-4 rounded-2xl border border-primary/20 bg-primary/10 px-4 py-3 flex items-center gap-3">
+          <div className="mb-4 rounded-2xl border border-primary/20 bg-white/80 backdrop-blur px-4 py-3 flex items-center gap-3 shadow-sm animate-in fade-in slide-in-from-top-2">
             <img
               src={inviter.avatarUrl || `https://api.dicebear.com/7.x/avataaars/svg?seed=${inviter.name}`}
               alt={inviter.name}
@@ -319,37 +331,66 @@ const AuthPage = () => {
           </div>
         )}
 
-        <div className="text-center mb-6">
-          <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-2xl bg-primary shadow-lg">
-            <Mountain className="h-8 w-8 text-primary-foreground" />
+        <div className="text-center mb-5 animate-in fade-in slide-in-from-top-3 duration-500">
+          <div className="relative mx-auto mb-3 h-20 w-20">
+            <div className="absolute inset-0 rounded-3xl bg-primary/30 blur-xl animate-pulse" />
+            <div className="relative flex h-20 w-20 items-center justify-center rounded-3xl bg-gradient-to-br from-primary to-teal-600 shadow-xl shadow-primary/40 hover:scale-105 transition-transform duration-300">
+              <Mountain className="h-10 w-10 text-white" strokeWidth={2.5} />
+            </div>
           </div>
-          <h1 className="font-display text-2xl font-bold text-foreground">SaryKol City</h1>
-          <p className="text-sm text-muted-foreground mt-1">
-            {inviter ? `Присоединяйтесь к ${inviter.name}!` : "Социальная сеть для всех"}
+          <h1 className="font-display text-3xl font-extrabold bg-gradient-to-r from-primary to-teal-600 bg-clip-text text-transparent">SaryKol City</h1>
+          <p className="text-sm text-muted-foreground mt-1.5 px-4 leading-snug">
+            {inviter ? `Присоединяйтесь к ${inviter.name}!` : "Локальная социальная сеть для людей, бизнеса и возможностей"}
           </p>
+
+          <div className="mt-3 inline-flex items-center gap-1.5 rounded-full bg-white/80 backdrop-blur border border-primary/20 px-3 py-1 shadow-sm">
+            <Users className="h-3.5 w-3.5 text-primary" />
+            <span className="text-xs font-semibold text-foreground">Уже 1000+ пользователей</span>
+          </div>
         </div>
 
-        <div className="rounded-2xl border border-border bg-card p-5 shadow-sm">
-          <div className="flex rounded-xl bg-secondary p-1 mb-5">
+        <div className="rounded-3xl border border-white bg-white/90 backdrop-blur-md p-5 shadow-2xl shadow-primary/10">
+          <div className="flex rounded-2xl bg-secondary/60 p-1 mb-5">
             <button
               onClick={() => setMethod("phone")}
-              className={`flex-1 rounded-lg py-2 text-sm font-semibold transition-all flex items-center justify-center gap-1.5 ${method === "phone" ? "bg-card shadow-sm text-foreground" : "text-muted-foreground"}`}
+              className={`flex-1 rounded-xl py-2.5 text-sm font-semibold transition-all flex items-center justify-center gap-1.5 ${method === "phone" ? "bg-white shadow-sm text-foreground" : "text-muted-foreground hover:text-foreground"}`}
             >
               <Phone className="h-4 w-4" /> Телефон
             </button>
             <button
               onClick={() => setMethod("email")}
-              className={`flex-1 rounded-lg py-2 text-sm font-semibold transition-all flex items-center justify-center gap-1.5 ${method === "email" ? "bg-card shadow-sm text-foreground" : "text-muted-foreground"}`}
+              className={`flex-1 rounded-xl py-2.5 text-sm font-semibold transition-all flex items-center justify-center gap-1.5 ${method === "email" ? "bg-white shadow-sm text-foreground" : "text-muted-foreground hover:text-foreground"}`}
             >
               <Mail className="h-4 w-4" /> Email
             </button>
           </div>
 
           {method === "phone" ? <PhoneLogin /> : <EmailLogin />}
+
+          <div className="relative my-5">
+            <div className="absolute inset-0 flex items-center">
+              <div className="w-full border-t border-border" />
+            </div>
+            <div className="relative flex justify-center">
+              <span className="bg-white px-3 text-[11px] uppercase tracking-wider text-muted-foreground font-semibold">или</span>
+            </div>
+          </div>
+
+          <button
+            type="button"
+            onClick={handleTelegram}
+            className="w-full rounded-2xl border-2 border-[#229ED9]/30 bg-[#229ED9]/5 hover:bg-[#229ED9]/10 py-3 font-semibold text-sm text-[#1a7eb0] flex items-center justify-center gap-2 active:scale-[0.98] transition-all"
+          >
+            <Send className="h-4 w-4" />
+            Войти через Telegram
+          </button>
         </div>
 
-        <p className="text-center text-xs text-muted-foreground mt-4">
-          SaryKol City · Объединяем людей
+        <p className="text-center text-xs text-muted-foreground mt-5 px-4 leading-relaxed">
+          Объединяем людей, сервисы и жизнь города
+        </p>
+        <p className="text-center text-[10px] text-muted-foreground/70 mt-1.5">
+          Создатель платформы · <span className="font-semibold text-foreground/70">Таштанбеков Мухаммад-Али</span>
         </p>
       </div>
     </div>
