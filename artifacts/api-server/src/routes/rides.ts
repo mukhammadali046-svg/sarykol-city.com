@@ -1,9 +1,27 @@
 import { Router, type IRouter } from "express";
+import jwt from "jsonwebtoken";
 import { db } from "@workspace/db";
-import { ridesTable, profilesTable } from "@workspace/db/schema";
+import { ridesTable, profilesTable, driverApplicationsTable } from "@workspace/db/schema";
 import { eq, and, desc, gte } from "drizzle-orm";
 
 const router: IRouter = Router();
+const JWT_SECRET = process.env.JWT_SECRET || "pamir-connect-jwt-secret-2026";
+
+function getAuthUserId(req: any): string | null {
+  try {
+    const auth = req.headers.authorization || "";
+    const token = auth.startsWith("Bearer ") ? auth.slice(7) : null;
+    if (!token) return null;
+    const payload = jwt.verify(token, JWT_SECRET) as any;
+    return payload?.sub || null;
+  } catch { return null; }
+}
+
+function requireUser(req: any, res: any): string | null {
+  const uid = getAuthUserId(req);
+  if (!uid) { res.status(401).json({ error: "Не авторизован" }); return null; }
+  return uid;
+}
 
 function sanitizeProfile(p: any) {
   if (!p) return null;
@@ -48,14 +66,26 @@ router.get("/rides", async (req, res) => {
 
 router.post("/rides", async (req, res) => {
   try {
+    const driverId = requireUser(req, res);
+    if (!driverId) return;
     const {
-      driverId, fromCity, toCity, price, currency, departureDate,
+      fromCity, toCity, price, currency, departureDate,
       seatsAvailable, carMake, carModel, carNumber, carPhotoUrl,
       contactPhone, notes,
     } = req.body;
 
-    if (!driverId || !fromCity || !toCity || !price || !departureDate || !carMake || !carNumber || !contactPhone) {
+    if (!fromCity || !toCity || !price || !departureDate || !carMake || !carNumber || !contactPhone) {
       return res.status(400).json({ error: "Заполните все обязательные поля" });
+    }
+
+    const [app] = await db
+      .select()
+      .from(driverApplicationsTable)
+      .where(eq(driverApplicationsTable.userId, driverId))
+      .orderBy(desc(driverApplicationsTable.createdAt))
+      .limit(1);
+    if (!app || app.status !== "approved") {
+      return res.status(403).json({ error: "Только одобренные водители могут добавлять маршруты. Подайте заявку, чтобы стать водителем." });
     }
 
     const [ride] = await db.insert(ridesTable).values({
@@ -109,7 +139,8 @@ router.get("/rides/:id", async (req, res) => {
 
 router.patch("/rides/:id/cancel", async (req, res) => {
   try {
-    const { driverId } = req.body;
+    const driverId = requireUser(req, res);
+    if (!driverId) return;
     const [ride] = await db
       .update(ridesTable)
       .set({ status: "cancelled" })
@@ -125,7 +156,8 @@ router.patch("/rides/:id/cancel", async (req, res) => {
 
 router.delete("/rides/:id", async (req, res) => {
   try {
-    const { driverId } = req.body;
+    const driverId = requireUser(req, res);
+    if (!driverId) return;
     await db.delete(ridesTable).where(and(eq(ridesTable.id, req.params.id), eq(ridesTable.driverId, driverId)));
     res.status(204).send();
   } catch (err) {

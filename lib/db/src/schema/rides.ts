@@ -25,6 +25,29 @@ export const ridesTable = pgTable("rides", {
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });
 
+export const driverApplicationsTable = pgTable("driver_applications", {
+  id: text("id").primaryKey().default(sql`gen_random_uuid()`),
+  userId: text("user_id")
+    .notNull()
+    .references(() => profilesTable.id, { onDelete: "cascade" }),
+  fullName: text("full_name").notNull(),
+  phone: text("phone").notNull(),
+  city: text("city").notNull().default(""),
+  carMake: text("car_make").notNull(),
+  carModel: text("car_model").notNull().default(""),
+  carNumber: text("car_number").notNull(),
+  carYear: text("car_year").default(""),
+  carColor: text("car_color").default(""),
+  carPhotoUrl: text("car_photo_url"),
+  licensePhotoUrl: text("license_photo_url"),
+  experience: text("experience").default(""),
+  routes: text("routes").default(""),
+  status: text("status").notNull().default("pending"),
+  rejectionReason: text("rejection_reason").default(""),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
 export const insertRideSchema = createInsertSchema(ridesTable).omit({
   id: true,
   createdAt: true,
@@ -33,3 +56,4 @@ export const insertRideSchema = createInsertSchema(ridesTable).omit({
 
 export type InsertRide = z.infer<typeof insertRideSchema>;
 export type Ride = typeof ridesTable.$inferSelect;
+export type DriverApplication = typeof driverApplicationsTable.$inferSelect;

@@ -160,8 +160,15 @@ export const api = {
     },
     get: (id: string) => req<any>(`/rides/${id}`),
     create: (data: any) => req<any>("/rides", { method: "POST", body: JSON.stringify(data) }),
-    cancel: (id: string, driverId: string) => req<any>(`/rides/${id}/cancel`, { method: "PATCH", body: JSON.stringify({ driverId }) }),
-    delete: (id: string, driverId: string) => req<void>(`/rides/${id}`, { method: "DELETE", body: JSON.stringify({ driverId }) }),
+    cancel: (id: string, _driverId?: string) => req<any>(`/rides/${id}/cancel`, { method: "PATCH", body: JSON.stringify({}) }),
+    delete: (id: string, _driverId?: string) => req<void>(`/rides/${id}`, { method: "DELETE", body: JSON.stringify({}) }),
+  },
+  drivers: {
+    me: () => req<any>("/drivers/me"),
+    apply: (data: any) => req<any>("/drivers/apply", { method: "POST", body: JSON.stringify(data) }),
+    adminList: (status?: string) => req<any[]>(`/drivers/admin/applications${status ? `?status=${status}` : ""}`),
+    adminAction: (id: string, action: "approve" | "reject", reason?: string) =>
+      req<any>(`/drivers/admin/applications/${id}`, { method: "PATCH", body: JSON.stringify({ action, reason }) }),
   },
   upload,
   shop: {
