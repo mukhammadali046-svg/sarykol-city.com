@@ -13,6 +13,7 @@ import ProfilePage from "@/pages/ProfilePage";
 import UserProfilePage from "@/pages/UserProfilePage";
 import AuthPage from "@/pages/AuthPage";
 import InvitePage from "@/pages/InvitePage";
+import WhatsAppSetupPage from "@/pages/WhatsAppSetupPage";
 import { Loader2 } from "lucide-react";
 
 const queryClient = new QueryClient();
@@ -50,6 +51,7 @@ const AppRoutes = () => {
         <Route path="/messages" component={MessagesPage} />
         <Route path="/profile" component={ProfilePage} />
         <Route path="/user/:id" component={UserProfilePage} />
+        <Route path="/admin/whatsapp" component={WhatsAppSetupPage} />
         <Route path="/invite/:id">
           {(params) => <Redirect to={`/user/${params.id}`} />}
         </Route>

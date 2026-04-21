@@ -82,6 +82,11 @@ export const api = {
       req<void>(`/friends/${friendshipId}`, { method: "DELETE", body: JSON.stringify({ userId }) }),
     getInviter: (userId: string) => req<any>(`/invite/${userId}`),
   },
+  whatsapp: {
+    status: () => req<{ state: string; hasQR: boolean }>("/whatsapp/status"),
+    qr: () => req<{ qr: string; state: string }>("/whatsapp/qr"),
+    reconnect: () => req<{ message: string }>("/whatsapp/reconnect", { method: "POST", body: JSON.stringify({}) }),
+  },
   posts: {
     list: (userId?: string) => req<any[]>(`/posts${userId ? `?userId=${userId}` : ""}`),
     listByAuthor: (authorId: string, userId?: string) => {

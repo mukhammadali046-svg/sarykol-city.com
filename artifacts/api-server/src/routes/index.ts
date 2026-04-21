@@ -11,6 +11,7 @@ import uploadRouter from "./upload";
 import ridesRouter from "./rides";
 import friendsRouter from "./friends";
 import shopRouter from "./shop";
+import whatsappRouter from "./whatsapp";
 
 const router: IRouter = Router();
 
@@ -26,5 +27,6 @@ router.use(uploadRouter);
 router.use(ridesRouter);
 router.use(friendsRouter);
 router.use(shopRouter);
+router.use(whatsappRouter);
 
 export default router;

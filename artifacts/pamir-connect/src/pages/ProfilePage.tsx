@@ -596,6 +596,11 @@ const ProfilePage = () => {
             <button onClick={() => setTab("suggestions")} className="rounded-lg p-2 text-muted-foreground hover:bg-secondary hover:text-foreground transition-colors" title="Найти людей">
               <Search className="h-5 w-5" />
             </button>
+            {u.phone === "+992007669480" && (
+              <button onClick={() => navigate("/admin/whatsapp")} className="rounded-lg p-2 text-emerald-600 hover:bg-emerald-50 transition-colors" title="WhatsApp подключение">
+                <span className="text-base">💬</span>
+              </button>
+            )}
             <button onClick={() => setShowEdit(true)} className="rounded-lg p-2 text-muted-foreground hover:bg-secondary hover:text-foreground transition-colors">
               <Settings className="h-5 w-5" />
             </button>

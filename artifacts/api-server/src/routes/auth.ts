@@ -99,7 +99,16 @@ router.post("/auth/phone/request", async (req, res) => {
     const existing = await db.select().from(profilesTable).where(eq(profilesTable.phone, normalized));
     const isNew = existing.length === 0;
 
-    res.json({ code, isNew, message: `Код: ${code}` });
+    const { sendWhatsAppMessage, getWhatsAppState } = await import("../services/whatsapp");
+    const text = `SaryKol City\nВаш код подтверждения: *${code}*\n\nКод действует 10 минут.\nНикому не передавайте его.`;
+    const sent = await sendWhatsAppMessage(normalized, text);
+    const waState = getWhatsAppState().state;
+
+    if (sent) {
+      res.json({ isNew, sentVia: "whatsapp", message: "Код отправлен в WhatsApp" });
+    } else {
+      res.json({ code, isNew, sentVia: "demo", waState, message: `WhatsApp не подключён. Демо-код: ${code}` });
+    }
   } catch (err) {
     res.status(500).json({ error: String(err) });
   }
