@@ -30,10 +30,28 @@ export function getQRImage(): string | null {
 }
 
 export async function sendWhatsAppMessage(phone: string, message: string): Promise<boolean> {
-  if (!sock || state !== "connected") return false;
+  if (!sock || state !== "connected") {
+    console.log("[WA] not connected, state:", state);
+    return false;
+  }
   try {
-    const jid = phone.replace(/[^0-9]/g, "") + "@s.whatsapp.net";
-    await sock.sendMessage(jid, { text: message });
+    const number = phone.replace(/[^0-9]/g, "");
+    const jid = number + "@s.whatsapp.net";
+
+    const ownNumber = sock.user?.id?.split(":")[0]?.split("@")[0];
+    if (ownNumber && ownNumber === number) {
+      console.log("[WA] cannot send to self (admin number):", number);
+      return false;
+    }
+
+    const [exists] = await sock.onWhatsApp(jid).catch(() => [null] as any);
+    if (!exists?.exists) {
+      console.log("[WA] number not on WhatsApp:", number);
+      return false;
+    }
+
+    await sock.sendMessage(exists.jid || jid, { text: message });
+    console.log("[WA] sent to", number);
     return true;
   } catch (err) {
     console.error("[WA] send error:", err);
