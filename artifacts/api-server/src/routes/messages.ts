@@ -1,7 +1,7 @@
 import { Router, type IRouter } from "express";
 import { db } from "@workspace/db";
-import { chatThreadsTable, messagesTable, profilesTable, groupsTable, groupMembersTable } from "@workspace/db/schema";
-import { eq, or, and, sql } from "drizzle-orm";
+import { chatThreadsTable, messagesTable, profilesTable, groupsTable, groupMembersTable, notificationsTable } from "@workspace/db/schema";
+import { eq, or, and, sql, ne } from "drizzle-orm";
 import { createNotification } from "../services/notifications";
 
 const router: IRouter = Router();
@@ -115,6 +115,36 @@ router.get("/threads/:id/messages", async (req, res) => {
       })
     );
     res.json(enriched);
+  } catch (err) {
+    res.status(500).json({ error: String(err) });
+  }
+});
+
+router.post("/threads/:id/read", async (req, res) => {
+  try {
+    const userId = req.body.userId || req.query.userId;
+    if (!userId) return res.status(400).json({ error: "userId is required" });
+
+    await db
+      .update(messagesTable)
+      .set({ read: true })
+      .where(and(
+        eq(messagesTable.threadId, req.params.id),
+        ne(messagesTable.senderId, userId as string),
+        eq(messagesTable.read, false),
+      ));
+
+    await db
+      .update(notificationsTable)
+      .set({ read: true })
+      .where(and(
+        eq(notificationsTable.userId, userId as string),
+        eq(notificationsTable.type, "message"),
+        eq(notificationsTable.relatedId, req.params.id),
+        eq(notificationsTable.read, false),
+      ));
+
+    res.json({ ok: true });
   } catch (err) {
     res.status(500).json({ error: String(err) });
   }

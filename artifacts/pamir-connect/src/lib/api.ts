@@ -137,6 +137,7 @@ export const api = {
     create: (data: any) => req<any>("/threads", { method: "POST", body: JSON.stringify(data) }),
     messages: (threadId: string) => req<any[]>(`/threads/${threadId}/messages`),
     send: (threadId: string, data: any) => req<any>(`/threads/${threadId}/messages`, { method: "POST", body: JSON.stringify(data) }),
+    markRead: (threadId: string, userId: string) => req<{ ok: boolean }>(`/threads/${threadId}/read`, { method: "POST", body: JSON.stringify({ userId }) }),
   },
   notifications: {
     list: (userId: string, opts?: { limit?: number; offset?: number }) => {

@@ -83,8 +83,11 @@ const ChatView = ({ thread, onBack }: { thread: ChatThread; onBack: () => void }
       .then(setMessages)
       .catch(console.error)
       .finally(() => setLoading(false));
+    if (user) {
+      api.threads.markRead(thread.id, user.id).catch(() => {});
+    }
     setTimeout(() => bottomRef.current?.scrollIntoView({ behavior: "smooth" }), 200);
-  }, [thread.id]);
+  }, [thread.id, user?.id]);
 
   const handleFileSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
