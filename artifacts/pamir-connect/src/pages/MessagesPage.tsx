@@ -87,10 +87,15 @@ const ChatView = ({ thread, onBack }: { thread: ChatThread; onBack: () => void }
         const list = await api.threads.messages(thread.id);
         if (cancelled) return;
         setMessages((prev) => {
-          if (prev.length === list.length && prev[prev.length - 1]?.id === list[list.length - 1]?.id) {
+          const serverIds = new Set(list.map((m: any) => m.id));
+          const optimistic = prev.filter((m: any) => !serverIds.has(m.id) && String(m.id).startsWith("tmp-"));
+          const merged = [...list, ...optimistic];
+          const lastPrev = prev[prev.length - 1]?.id;
+          const lastNew = merged[merged.length - 1]?.id;
+          if (prev.length === merged.length && lastPrev === lastNew) {
             return prev;
           }
-          const grew = list.length > prev.length;
+          const grew = merged.length > prev.length;
           if (grew || initial) {
             setTimeout(() => {
               const el = bottomRef.current;
@@ -103,7 +108,7 @@ const ChatView = ({ thread, onBack }: { thread: ChatThread; onBack: () => void }
               }
             }, 50);
           }
-          return list;
+          return merged;
         });
         if (user) api.threads.markRead(thread.id, user.id).catch(() => {});
       } catch (e) {
@@ -145,29 +150,55 @@ const ChatView = ({ thread, onBack }: { thread: ChatThread; onBack: () => void }
   const sendMessage = async () => {
     if (!user || (!newMsg.trim() && !mediaFile) || sending) return;
     setSending(true);
+    const tmpId = `tmp-${Date.now()}-${Math.random().toString(36).slice(2)}`;
+    const text = newMsg.trim();
+    const localPreview = mediaPreview;
+    const file = mediaFile;
+
+    setNewMsg("");
+    setMediaFile(null);
+    setMediaPreview(null);
+
+    setMessages((m) => [
+      ...m,
+      {
+        id: tmpId,
+        threadId: thread.id,
+        sender: { id: user.id, name: user.name, avatarUrl: user.avatarUrl } as any,
+        text,
+        mediaUrl: localPreview?.url,
+        mediaType: localPreview?.type,
+        read: false,
+        createdAt: new Date().toISOString(),
+        pending: true,
+      } as any,
+    ]);
+    setTimeout(() => bottomRef.current?.scrollIntoView({ behavior: "smooth" }), 50);
+
     try {
       let mediaUrl: string | undefined;
       let mediaType: string | undefined;
-      if (mediaFile) {
+      if (file) {
         setUploading(true);
-        const result = await api.upload(mediaFile);
+        const result = await api.upload(file);
         mediaUrl = result.url;
         mediaType = result.mediaType;
         setUploading(false);
       }
       const msg = await api.threads.send(thread.id, {
         senderId: user.id,
-        text: newMsg.trim(),
+        text,
         mediaUrl,
         mediaType,
       });
-      setMessages((m) => [...m, msg]);
-      setNewMsg("");
-      setMediaFile(null);
-      setMediaPreview(null);
-      setTimeout(() => bottomRef.current?.scrollIntoView({ behavior: "smooth" }), 50);
-    } catch (e) {
+      setMessages((m) => m.map((x: any) => (x.id === tmpId ? msg : x)));
+    } catch (e: any) {
       console.error(e);
+      setMessages((m) => m.filter((x: any) => x.id !== tmpId));
+      setNewMsg(text);
+      setMediaFile(file);
+      setMediaPreview(localPreview);
+      alert("Не удалось отправить сообщение. Проверьте подключение или размер файла (макс. 50 МБ).");
     } finally {
       setSending(false);
       setUploading(false);
