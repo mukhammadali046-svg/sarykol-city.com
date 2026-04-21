@@ -2,6 +2,7 @@ import { Router, type IRouter } from "express";
 import { db } from "@workspace/db";
 import { chatThreadsTable, messagesTable, profilesTable, groupsTable, groupMembersTable } from "@workspace/db/schema";
 import { eq, or, and, sql } from "drizzle-orm";
+import { createNotification } from "../services/notifications";
 
 const router: IRouter = Router();
 
@@ -138,6 +139,42 @@ router.post("/threads/:id/messages", async (req, res) => {
 
     const [sender] = await db.select().from(profilesTable).where(eq(profilesTable.id, senderId));
     const { passwordHash, ...safeSender } = sender || ({} as any);
+
+    try {
+      const [thread] = await db.select().from(chatThreadsTable).where(eq(chatThreadsTable.id, req.params.id));
+      if (thread) {
+        const senderName = sender?.name || "Кто-то";
+        const preview = text ? (text.length > 50 ? text.slice(0, 50) + "…" : text)
+          : mediaType === "audio" ? "🎤 Голосовое сообщение"
+          : mediaType === "video" ? "📹 Видео"
+          : "📷 Фото";
+        if (thread.isGroup && thread.groupId) {
+          const [group] = await db.select().from(groupsTable).where(eq(groupsTable.id, thread.groupId));
+          const members = await db.select().from(groupMembersTable).where(eq(groupMembersTable.groupId, thread.groupId));
+          await Promise.all(members.filter((m) => m.userId !== senderId).map((m) =>
+            createNotification({
+              userId: m.userId,
+              type: "message",
+              fromUserId: senderId,
+              relatedId: thread.id,
+              text: `${senderName} в «${group?.name || "группе"}»: ${preview}`,
+            })
+          ));
+        } else {
+          const receiverId = thread.user1Id === senderId ? thread.user2Id : thread.user1Id;
+          if (receiverId) {
+            await createNotification({
+              userId: receiverId,
+              type: "message",
+              fromUserId: senderId,
+              relatedId: thread.id,
+              text: `${senderName}: ${preview}`,
+            });
+          }
+        }
+      }
+    } catch (e) { console.error("[notify message]", e); }
+
     res.status(201).json({ id: msg.id, threadId: msg.threadId, sender: safeSender || null, text: msg.text, mediaUrl: msg.mediaUrl, mediaType: msg.mediaType, read: msg.read, createdAt: msg.createdAt });
   } catch (err) {
     res.status(500).json({ error: String(err) });

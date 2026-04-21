@@ -139,8 +139,15 @@ export const api = {
     send: (threadId: string, data: any) => req<any>(`/threads/${threadId}/messages`, { method: "POST", body: JSON.stringify(data) }),
   },
   notifications: {
-    list: (userId: string) => req<any[]>(`/notifications?userId=${userId}`),
+    list: (userId: string, opts?: { limit?: number; offset?: number }) => {
+      const qs = new URLSearchParams({ userId });
+      if (opts?.limit) qs.set("limit", String(opts.limit));
+      if (opts?.offset) qs.set("offset", String(opts.offset));
+      return req<any[]>(`/notifications?${qs.toString()}`);
+    },
+    unreadCount: (userId: string) => req<{ count: number }>(`/notifications/unread-count?userId=${userId}`),
     markRead: (id: string) => req<any>(`/notifications/${id}/read`, { method: "PATCH" }),
+    markAllRead: (userId: string) => req<{ ok: boolean }>(`/notifications/read-all`, { method: "POST", body: JSON.stringify({ userId }) }),
   },
   rides: {
     list: (params?: { driverId?: string; status?: string }) => {

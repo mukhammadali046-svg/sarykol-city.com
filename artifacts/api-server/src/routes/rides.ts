@@ -75,6 +75,21 @@ router.post("/rides", async (req, res) => {
     }).returning();
 
     const enriched = await enrichRide(ride);
+
+    try {
+      const { notifyAll } = await import("../services/notifications");
+      const { profilesTable } = await import("@workspace/db/schema");
+      const [driver] = await db.select().from(profilesTable).where(eq(profilesTable.id, driverId));
+      await notifyAll({
+        excludeUserId: driverId,
+        type: "route",
+        fromUserId: driverId,
+        relatedId: ride.id,
+        text: `Новый маршрут: ${ride.fromCity} → ${ride.toCity} (${driver?.name || "водитель"})`,
+        limit: 200,
+      });
+    } catch (e) { console.error("[notify ride]", e); }
+
     res.status(201).json(enriched);
   } catch (err) {
     res.status(500).json({ error: String(err) });

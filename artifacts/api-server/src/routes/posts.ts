@@ -86,6 +86,19 @@ router.post("/posts", async (req, res) => {
       .values({ authorId, content: content || "", imageUrl: imageUrl || mediaUrl || null, groupId })
       .returning();
     const enriched = await enrichPost(post, authorId);
+
+    try {
+      const { notifyFriends } = await import("../services/notifications");
+      const [author] = await db.select().from(profilesTable).where(eq(profilesTable.id, authorId));
+      const preview = (content || "").slice(0, 60);
+      await notifyFriends({
+        authorId,
+        type: "post",
+        relatedId: post.id,
+        text: `Новый пост от ${author?.name || "друга"}${preview ? `: ${preview}` : ""}`,
+      });
+    } catch (e) { console.error("[notify post]", e); }
+
     res.status(201).json(enriched);
   } catch (err) {
     res.status(500).json({ error: String(err) });
@@ -121,8 +134,24 @@ router.post("/posts/:id/likes", async (req, res) => {
   try {
     const { userId } = req.body;
     if (!userId) return res.status(400).json({ error: "userId обязателен" });
-    await db.insert(likesTable).values({ postId: req.params.id, userId }).onConflictDoNothing();
+    const inserted = await db.insert(likesTable).values({ postId: req.params.id, userId }).onConflictDoNothing().returning();
     const [{ count }] = await db.select({ count: sql<number>`count(*)` }).from(likesTable).where(eq(likesTable.postId, req.params.id));
+    if (inserted.length > 0) {
+      try {
+        const { createNotification } = await import("../services/notifications");
+        const [post] = await db.select().from(postsTable).where(eq(postsTable.id, req.params.id));
+        const [liker] = await db.select().from(profilesTable).where(eq(profilesTable.id, userId));
+        if (post) {
+          await createNotification({
+            userId: post.authorId,
+            type: "like",
+            fromUserId: userId,
+            relatedId: post.id,
+            text: `${liker?.name || "Кто-то"} лайкнул ваш пост`,
+          });
+        }
+      } catch (e) { console.error("[notify like]", e); }
+    }
     res.json({ likes: Number(count), liked: true });
   } catch (err) {
     res.status(500).json({ error: String(err) });
@@ -170,6 +199,22 @@ router.post("/posts/:id/comments", async (req, res) => {
       name: profilesTable.name,
       avatarUrl: profilesTable.avatarUrl,
     }).from(profilesTable).where(eq(profilesTable.id, authorId));
+
+    try {
+      const { createNotification } = await import("../services/notifications");
+      const [post] = await db.select().from(postsTable).where(eq(postsTable.id, req.params.id));
+      if (post) {
+        const preview = text.length > 50 ? text.slice(0, 50) + "…" : text;
+        await createNotification({
+          userId: post.authorId,
+          type: "comment",
+          fromUserId: authorId,
+          relatedId: post.id,
+          text: `${author?.name || "Кто-то"} прокомментировал ваш пост: ${preview}`,
+        });
+      }
+    } catch (e) { console.error("[notify comment]", e); }
+
     res.status(201).json({ id: comment.id, author: author || null, text: comment.text, createdAt: comment.createdAt });
   } catch (err) {
     res.status(500).json({ error: String(err) });

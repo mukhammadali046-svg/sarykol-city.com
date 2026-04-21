@@ -3,6 +3,7 @@ import { db } from "@workspace/db";
 import { friendshipsTable, profilesTable } from "@workspace/db/schema";
 import { eq, or, and, ne, ilike, not, inArray, sql } from "drizzle-orm";
 import jwt from "jsonwebtoken";
+import { createNotification } from "../services/notifications";
 
 const router: IRouter = Router();
 const JWT_SECRET = process.env.JWT_SECRET || "pamir-connect-jwt-secret-2026";
@@ -154,6 +155,17 @@ router.post("/friends/request", async (req, res) => {
       .values({ requesterId, receiverId, status: "pending" })
       .returning();
 
+    try {
+      const [requester] = await db.select().from(profilesTable).where(eq(profilesTable.id, requesterId));
+      await createNotification({
+        userId: receiverId,
+        type: "friend",
+        fromUserId: requesterId,
+        relatedId: friendship.id,
+        text: `${requester?.name || "Пользователь"} хочет добавить вас в друзья`,
+      });
+    } catch (e) { console.error("[notify friend req]", e); }
+
     res.status(201).json(friendship);
   } catch (err) {
     res.status(500).json({ error: String(err) });
@@ -176,6 +188,19 @@ router.patch("/friends/:id", async (req, res) => {
       .set({ status, updatedAt: new Date() })
       .where(eq(friendshipsTable.id, req.params.id))
       .returning();
+
+    if (action === "accept") {
+      try {
+        const [receiver] = await db.select().from(profilesTable).where(eq(profilesTable.id, friendship.receiverId));
+        await createNotification({
+          userId: friendship.requesterId,
+          type: "friend_accept",
+          fromUserId: friendship.receiverId,
+          relatedId: friendship.id,
+          text: `${receiver?.name || "Пользователь"} принял ваш запрос в друзья`,
+        });
+      } catch (e) { console.error("[notify friend accept]", e); }
+    }
 
     res.json(updated);
   } catch (err) {

@@ -146,6 +146,19 @@ router.post("/shop/listings", async (req, res) => {
       .insert(shopListingsTable)
       .values({ sellerId: seller.id, userId: uid, title, description, price: price || "", category, mediaUrl: mediaUrl || null })
       .returning();
+
+    try {
+      const { notifyAll } = await import("../services/notifications");
+      await notifyAll({
+        excludeUserId: uid,
+        type: "product",
+        fromUserId: uid,
+        relatedId: listing.id,
+        text: `Новый товар в магазине: ${title}${price ? ` — ${price}` : ""}`,
+        limit: 200,
+      });
+    } catch (e) { console.error("[notify product]", e); }
+
     return res.json(listing);
   } catch (err) {
     console.error(err);

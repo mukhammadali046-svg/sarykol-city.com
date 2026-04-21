@@ -1,4 +1,4 @@
-import { pgTable, text, boolean, timestamp } from "drizzle-orm/pg-core";
+import { pgTable, text, boolean, timestamp, index } from "drizzle-orm/pg-core";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod/v4";
 import { sql } from "drizzle-orm";
@@ -42,7 +42,11 @@ export const notificationsTable = pgTable("notifications", {
   text: text("text").notNull(),
   read: boolean("read").notNull().default(false),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
-});
+}, (t) => ({
+  userIdx: index("notifications_user_idx").on(t.userId),
+  userReadIdx: index("notifications_user_read_idx").on(t.userId, t.read),
+  createdAtIdx: index("notifications_created_at_idx").on(t.createdAt),
+}));
 
 export const insertChatThreadSchema = createInsertSchema(chatThreadsTable).omit({
   id: true,

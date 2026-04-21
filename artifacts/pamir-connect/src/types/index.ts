@@ -89,10 +89,15 @@ export interface Message {
   createdAt: string;
 }
 
+export type NotificationType =
+  | "message" | "post" | "friend" | "friend_accept"
+  | "product" | "route" | "ride" | "like" | "comment"
+  | "invite" | "join_request";
+
 export interface Notification {
   id: string;
-  type: "like" | "comment" | "message" | "invite" | "join_request";
-  fromUser: UserProfile;
+  type: NotificationType | string;
+  fromUser: UserProfile | null;
   relatedId?: string | null;
   text: string;
   read: boolean;
