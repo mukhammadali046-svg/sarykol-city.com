@@ -9,7 +9,13 @@ import makeWASocket, {
 import { Boom } from "@hapi/boom";
 import path from "path";
 import QRCode from "qrcode";
-import pino from "pino";
+
+const noop = () => {};
+const silentLogger: any = {
+  level: "silent",
+  trace: noop, debug: noop, info: noop, warn: noop, error: noop, fatal: noop,
+  child: () => silentLogger,
+};
 
 const AUTH_DIR = path.join(process.cwd(), "whatsapp-auth");
 
@@ -69,15 +75,13 @@ export async function connectWhatsApp() {
     const { state: authState, saveCreds } = await useMultiFileAuthState(AUTH_DIR);
     const { version } = await fetchLatestBaileysVersion();
 
-    const logger = pino({ level: "silent" });
-
     sock = makeWASocket({
       version,
       auth: {
         creds: authState.creds,
-        keys: makeCacheableSignalKeyStore(authState.keys, logger),
+        keys: makeCacheableSignalKeyStore(authState.keys, silentLogger),
       },
-      logger,
+      logger: silentLogger,
       printQRInTerminal: false,
       markOnlineOnConnect: false,
       connectTimeoutMs: 60000,
