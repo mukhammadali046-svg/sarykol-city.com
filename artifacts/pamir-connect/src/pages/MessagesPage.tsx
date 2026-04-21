@@ -5,6 +5,16 @@ import { useAuth } from "@/contexts/AuthContext";
 import type { ChatThread, Message } from "@/types";
 import AudioRecorder from "@/components/AudioRecorder";
 import AudioPlayer from "@/components/AudioPlayer";
+import MusicCard from "@/components/MusicCard";
+
+function isVoiceUrl(url: string): boolean {
+  try {
+    const name = new URL(url, window.location.origin).pathname.split("/").pop() || "";
+    return /(^|\/)voice-/.test(name) || name.startsWith("voice-");
+  } catch {
+    return url.includes("voice-");
+  }
+}
 
 function getAvatar(p: any) {
   return p?.avatarUrl || `https://api.dicebear.com/7.x/avataaars/svg?seed=${p?.name || "user"}`;
@@ -161,7 +171,9 @@ const ChatView = ({ thread, onBack }: { thread: ChatThread; onBack: () => void }
                   )}
                   <div className={`rounded-2xl px-3 py-2 ${isMe ? "bg-primary text-primary-foreground rounded-br-sm" : "bg-card border border-border rounded-bl-sm"}`}>
                     {msg.mediaUrl && msg.mediaType === "audio" ? (
-                      <AudioPlayer url={msg.mediaUrl} isMine={isMe} />
+                      isVoiceUrl(msg.mediaUrl)
+                        ? <AudioPlayer url={msg.mediaUrl} isMine={isMe} />
+                        : <MusicCard url={msg.mediaUrl} isMine={isMe} />
                     ) : msg.mediaUrl && msg.mediaType === "video" ? (
                       <video src={msg.mediaUrl} controls className="max-w-full rounded-lg mb-1" style={{ maxHeight: 200 }} />
                     ) : msg.mediaUrl ? (
