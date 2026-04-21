@@ -77,7 +77,9 @@ const PostCard = ({ post, onDelete }: PostCardProps) => {
   };
 
   const image = (post as any).imageUrl || (post as any).image || (post as any).mediaUrl;
-  const isVideo = (post as any).mediaType?.startsWith("video");
+  const isVideo =
+    (post as any).mediaType?.startsWith("video") ||
+    (typeof image === "string" && /\.(mp4|webm|mov|m4v|ogv)(\?|$)/i.test(image));
   const isOwn = user?.id === post.author?.id;
 
   return (

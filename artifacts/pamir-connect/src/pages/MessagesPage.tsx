@@ -274,6 +274,45 @@ const MessagesPage = () => {
   const [loading, setLoading] = useState(true);
   const [selectedThread, setSelectedThread] = useState<ChatThread | null>(null);
   const [search, setSearch] = useState("");
+  const [people, setPeople] = useState<any[]>([]);
+  const [searchingPeople, setSearchingPeople] = useState(false);
+
+  useEffect(() => {
+    const q = search.trim();
+    if (q.length < 2) {
+      setPeople([]);
+      return;
+    }
+    let cancelled = false;
+    setSearchingPeople(true);
+    const t = setTimeout(async () => {
+      try {
+        const list = await api.profiles.list({ search: q });
+        if (!cancelled) setPeople((list || []).filter((p: any) => p.id !== user?.id));
+      } catch {
+        if (!cancelled) setPeople([]);
+      } finally {
+        if (!cancelled) setSearchingPeople(false);
+      }
+    }, 300);
+    return () => { cancelled = true; clearTimeout(t); };
+  }, [search, user?.id]);
+
+  const openWithUser = async (otherId: string) => {
+    if (!user) return;
+    try {
+      const existing = threads.find((t: any) => !t.isGroup && t.user?.id === otherId);
+      if (existing) {
+        setSelectedThread(existing);
+        return;
+      }
+      const created = await api.threads.create({ user1Id: user.id, user2Id: otherId });
+      setThreads(prev => [created, ...prev]);
+      setSelectedThread(created);
+    } catch (e) {
+      console.error(e);
+    }
+  };
 
   useEffect(() => {
     if (!user) return;
@@ -316,6 +355,9 @@ const MessagesPage = () => {
     threadName(t).toLowerCase().includes(search.toLowerCase())
   );
 
+  const existingUserIds = new Set(threads.filter((t: any) => !t.isGroup && t.user?.id).map((t: any) => t.user.id));
+  const peopleNotInChats = people.filter((p) => !existingUserIds.has(p.id));
+
   return (
     <div className="mx-auto max-w-lg">
       <header className="sticky top-0 z-40 border-b border-border bg-card/95 backdrop-blur px-4 py-3">
@@ -328,40 +370,72 @@ const MessagesPage = () => {
 
       {loading ? (
         <div className="flex justify-center py-20"><Loader2 className="h-8 w-8 animate-spin text-primary" /></div>
-      ) : filtered.length === 0 ? (
-        <div className="text-center py-16 px-4">
-          <p className="text-muted-foreground text-sm">
-            {threads.length === 0 ? "Нет чатов. Вступите в группу, чтобы общаться с её участниками!" : "Чаты не найдены"}
-          </p>
-        </div>
       ) : (
-        <div className="divide-y divide-border">
-          {filtered.map((thread) => (
-            <button key={thread.id} onClick={() => setSelectedThread(thread)} className="flex w-full items-center gap-3 px-4 py-3 text-left hover:bg-secondary/50 transition-colors">
-              <div className="relative flex-shrink-0">
-                <img src={threadAvatar(thread)} alt="" className="h-12 w-12 rounded-full bg-muted object-cover" />
-                {thread.isGroup && (
-                  <div className="absolute -bottom-0.5 -right-0.5 flex h-5 w-5 items-center justify-center rounded-full bg-primary">
-                    <Users className="h-3 w-3 text-primary-foreground" />
+        <div>
+          {filtered.length === 0 && peopleNotInChats.length === 0 && search.trim().length < 2 && (
+            <div className="text-center py-16 px-4">
+              <p className="text-muted-foreground text-sm">
+                {threads.length === 0 ? "Нет чатов. Вступите в группу, чтобы общаться с её участниками!" : "Чаты не найдены"}
+              </p>
+            </div>
+          )}
+          {filtered.length === 0 && peopleNotInChats.length === 0 && search.trim().length >= 2 && !searchingPeople && (
+            <div className="text-center py-16 px-4">
+              <p className="text-muted-foreground text-sm">Никого не найдено</p>
+            </div>
+          )}
+
+          {filtered.length > 0 && (
+            <div className="divide-y divide-border">
+              {filtered.map((thread) => (
+                <button key={thread.id} onClick={() => setSelectedThread(thread)} className="flex w-full items-center gap-3 px-4 py-3 text-left hover:bg-secondary/50 transition-colors">
+                  <div className="relative flex-shrink-0">
+                    <img src={threadAvatar(thread)} alt="" className="h-12 w-12 rounded-full bg-muted object-cover" />
+                    {thread.isGroup && (
+                      <div className="absolute -bottom-0.5 -right-0.5 flex h-5 w-5 items-center justify-center rounded-full bg-primary">
+                        <Users className="h-3 w-3 text-primary-foreground" />
+                      </div>
+                    )}
+                    {thread.unread > 0 && (
+                      <span className="absolute -right-0.5 -top-0.5 flex h-5 w-5 items-center justify-center rounded-full bg-destructive text-[10px] font-bold text-white">
+                        {thread.unread}
+                      </span>
+                    )}
                   </div>
-                )}
-                {thread.unread > 0 && (
-                  <span className="absolute -right-0.5 -top-0.5 flex h-5 w-5 items-center justify-center rounded-full bg-destructive text-[10px] font-bold text-white">
-                    {thread.unread}
-                  </span>
-                )}
+                  <div className="flex-1 min-w-0">
+                    <div className="flex items-center justify-between">
+                      <span className="font-display font-semibold text-sm text-foreground truncate">{threadName(thread)}</span>
+                      <span className="text-xs text-muted-foreground whitespace-nowrap ml-2">{formatTime(thread.lastMessageTime)}</span>
+                    </div>
+                    <p className={`text-xs truncate mt-0.5 ${thread.unread > 0 ? "text-foreground font-medium" : "text-muted-foreground"}`}>
+                      {thread.lastMessage || "Нет сообщений"}
+                    </p>
+                  </div>
+                </button>
+              ))}
+            </div>
+          )}
+
+          {peopleNotInChats.length > 0 && (
+            <div>
+              <p className="px-4 pt-4 pb-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">Люди</p>
+              <div className="divide-y divide-border">
+                {peopleNotInChats.map((p) => (
+                  <button key={p.id} onClick={() => openWithUser(p.id)} className="flex w-full items-center gap-3 px-4 py-3 text-left hover:bg-secondary/50 transition-colors">
+                    <img src={p.avatarUrl || `https://api.dicebear.com/7.x/avataaars/svg?seed=${p.name || "user"}`} alt="" className="h-12 w-12 rounded-full bg-muted object-cover flex-shrink-0" />
+                    <div className="flex-1 min-w-0">
+                      <p className="font-display font-semibold text-sm text-foreground truncate">{p.name}</p>
+                      <p className="text-xs text-muted-foreground truncate">{p.institution || p.role || "Написать сообщение"}</p>
+                    </div>
+                  </button>
+                ))}
               </div>
-              <div className="flex-1 min-w-0">
-                <div className="flex items-center justify-between">
-                  <span className="font-display font-semibold text-sm text-foreground truncate">{threadName(thread)}</span>
-                  <span className="text-xs text-muted-foreground whitespace-nowrap ml-2">{formatTime(thread.lastMessageTime)}</span>
-                </div>
-                <p className={`text-xs truncate mt-0.5 ${thread.unread > 0 ? "text-foreground font-medium" : "text-muted-foreground"}`}>
-                  {thread.lastMessage || "Нет сообщений"}
-                </p>
-              </div>
-            </button>
-          ))}
+            </div>
+          )}
+
+          {searchingPeople && search.trim().length >= 2 && peopleNotInChats.length === 0 && (
+            <div className="flex justify-center py-6"><Loader2 className="h-5 w-5 animate-spin text-muted-foreground" /></div>
+          )}
         </div>
       )}
     </div>
