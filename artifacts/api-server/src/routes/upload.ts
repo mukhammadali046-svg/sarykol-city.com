@@ -23,12 +23,14 @@ const upload = multer({
   storage,
   limits: { fileSize: 200 * 1024 * 1024 },
   fileFilter: (_req, file, cb) => {
-    const allowed = [
-      "image/jpeg", "image/png", "image/gif", "image/webp",
-      "video/mp4", "video/webm", "video/quicktime",
-      "audio/webm", "audio/ogg", "audio/mpeg", "audio/mp3", "audio/mp4", "audio/wav", "audio/x-m4a",
-    ];
-    cb(null, allowed.includes(file.mimetype));
+    const mt = (file.mimetype || "").toLowerCase();
+    const ok =
+      mt.startsWith("image/") ||
+      mt.startsWith("video/") ||
+      mt.startsWith("audio/") ||
+      mt === "application/octet-stream";
+    if (!ok) console.log("[upload] REJECTED mimetype:", mt, "name:", file.originalname);
+    cb(null, ok);
   },
 });
 
@@ -38,11 +40,21 @@ function detectMediaType(mime: string): "image" | "video" | "audio" {
   return "image";
 }
 
-router.post("/upload", upload.single("file"), (req, res) => {
-  if (!req.file) return res.status(400).json({ error: "No file uploaded" });
-  const mediaType = detectMediaType(req.file.mimetype);
-  const url = `/api/uploads/${req.file.filename}`;
-  res.json({ url, mediaType, filename: req.file.filename });
+router.post("/upload", (req, res, next) => {
+  upload.single("file")(req, res, (err: any) => {
+    if (err) {
+      console.error("[upload] multer error:", err.code || err.message, "for", req.headers["content-length"], "bytes");
+      return res.status(400).json({ error: err.message || "Upload error" });
+    }
+    if (!req.file) {
+      console.warn("[upload] no file received");
+      return res.status(400).json({ error: "No file uploaded" });
+    }
+    const mediaType = detectMediaType(req.file.mimetype);
+    const url = `/api/uploads/${req.file.filename}`;
+    console.log("[upload] OK", req.file.originalname, "→", req.file.filename, `(${(req.file.size / 1024).toFixed(0)} KB, ${req.file.mimetype})`);
+    res.json({ url, mediaType, filename: req.file.filename });
+  });
 });
 
 router.post("/upload-audio", upload.single("file"), (req, res) => {
