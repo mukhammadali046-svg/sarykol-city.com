@@ -20,16 +20,33 @@ const upload = multer({
   storage,
   limits: { fileSize: 50 * 1024 * 1024 },
   fileFilter: (_req, file, cb) => {
-    const allowed = ["image/jpeg", "image/png", "image/gif", "image/webp", "video/mp4", "video/webm", "video/quicktime"];
+    const allowed = [
+      "image/jpeg", "image/png", "image/gif", "image/webp",
+      "video/mp4", "video/webm", "video/quicktime",
+      "audio/webm", "audio/ogg", "audio/mpeg", "audio/mp3", "audio/mp4", "audio/wav", "audio/x-m4a",
+    ];
     cb(null, allowed.includes(file.mimetype));
   },
 });
 
+function detectMediaType(mime: string): "image" | "video" | "audio" {
+  if (mime.startsWith("video")) return "video";
+  if (mime.startsWith("audio")) return "audio";
+  return "image";
+}
+
 router.post("/upload", upload.single("file"), (req, res) => {
   if (!req.file) return res.status(400).json({ error: "No file uploaded" });
-  const mediaType = req.file.mimetype.startsWith("video") ? "video" : "image";
+  const mediaType = detectMediaType(req.file.mimetype);
   const url = `/api/uploads/${req.file.filename}`;
   res.json({ url, mediaType, filename: req.file.filename });
+});
+
+router.post("/upload-audio", upload.single("file"), (req, res) => {
+  if (!req.file) return res.status(400).json({ error: "No audio uploaded" });
+  if (!req.file.mimetype.startsWith("audio")) return res.status(400).json({ error: "Not an audio file" });
+  const url = `/api/uploads/${req.file.filename}`;
+  res.json({ url, mediaType: "audio", filename: req.file.filename });
 });
 
 router.get("/uploads/:filename", (req, res) => {

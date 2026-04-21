@@ -1,8 +1,10 @@
 import { useState, useEffect, useRef } from "react";
-import { Search, ArrowLeft, Send, Loader2, Image, Video, X, Users } from "lucide-react";
+import { Search, ArrowLeft, Send, Loader2, Image, Video, X, Users, Mic } from "lucide-react";
 import { api } from "@/lib/api";
 import { useAuth } from "@/contexts/AuthContext";
 import type { ChatThread, Message } from "@/types";
+import AudioRecorder from "@/components/AudioRecorder";
+import AudioPlayer from "@/components/AudioPlayer";
 
 function getAvatar(p: any) {
   return p?.avatarUrl || `https://api.dicebear.com/7.x/avataaars/svg?seed=${p?.name || "user"}`;
@@ -52,6 +54,7 @@ const ChatView = ({ thread, onBack }: { thread: ChatThread; onBack: () => void }
   const [mediaFile, setMediaFile] = useState<File | null>(null);
   const [mediaPreview, setMediaPreview] = useState<{ url: string; type: string } | null>(null);
   const [uploading, setUploading] = useState(false);
+  const [recordingAudio, setRecordingAudio] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const bottomRef = useRef<HTMLDivElement>(null);
 
@@ -144,7 +147,9 @@ const ChatView = ({ thread, onBack }: { thread: ChatThread; onBack: () => void }
                     <span className="text-[10px] font-semibold text-primary ml-1">{msg.sender?.name}</span>
                   )}
                   <div className={`rounded-2xl px-3 py-2 ${isMe ? "bg-primary text-primary-foreground rounded-br-sm" : "bg-card border border-border rounded-bl-sm"}`}>
-                    {msg.mediaUrl && msg.mediaType === "video" ? (
+                    {msg.mediaUrl && msg.mediaType === "audio" ? (
+                      <AudioPlayer url={msg.mediaUrl} isMine={isMe} />
+                    ) : msg.mediaUrl && msg.mediaType === "video" ? (
                       <video src={msg.mediaUrl} controls className="max-w-full rounded-lg mb-1" style={{ maxHeight: 200 }} />
                     ) : msg.mediaUrl ? (
                       <img src={msg.mediaUrl} alt="" className="max-w-full rounded-lg mb-1 cursor-pointer" style={{ maxHeight: 200 }} onClick={() => window.open(msg.mediaUrl!, "_blank")} />
@@ -163,33 +168,71 @@ const ChatView = ({ thread, onBack }: { thread: ChatThread; onBack: () => void }
       </div>
 
       <div className="border-t border-border bg-card/95 backdrop-blur p-3">
-        {mediaPreview && (
+        {mediaPreview && !recordingAudio && (
           <div className="mb-2 flex items-center gap-2">
             <MediaPreview url={mediaPreview.url} type={mediaPreview.type} onRemove={() => { setMediaFile(null); setMediaPreview(null); }} />
           </div>
         )}
-        <div className="flex gap-2 items-end">
-          <button onClick={() => fileInputRef.current?.click()} className="text-muted-foreground hover:text-primary transition-colors flex-shrink-0 pb-2.5">
-            <Image className="h-5 w-5" />
-          </button>
-          <input ref={fileInputRef} type="file" accept="image/*,video/*" className="hidden" onChange={handleFileSelect} />
-          <textarea
-            value={newMsg}
-            onChange={(e) => setNewMsg(e.target.value)}
-            onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); sendMessage(); } }}
-            placeholder="Написать сообщение..."
-            rows={1}
-            className="flex-1 rounded-xl bg-secondary px-4 py-2.5 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary resize-none"
-            style={{ maxHeight: 100, overflowY: "auto" }}
+        {recordingAudio ? (
+          <AudioRecorder
+            sending={sending}
+            onCancel={() => setRecordingAudio(false)}
+            onSend={async (blob) => {
+              if (!user || sending) return;
+              setSending(true);
+              setUploading(true);
+              try {
+                const ext = blob.type.includes("mp4") ? "m4a" : "webm";
+                const file = new File([blob], `voice-${Date.now()}.${ext}`, { type: blob.type });
+                const result = await api.upload(file);
+                const msg = await api.threads.send(thread.id, {
+                  senderId: user.id,
+                  text: "",
+                  mediaUrl: result.url,
+                  mediaType: "audio",
+                });
+                setMessages((m) => [...m, msg]);
+                setRecordingAudio(false);
+                setTimeout(() => bottomRef.current?.scrollIntoView({ behavior: "smooth" }), 50);
+              } catch (e) { console.error(e); }
+              finally { setSending(false); setUploading(false); }
+            }}
           />
-          <button
-            onClick={sendMessage}
-            disabled={(!newMsg.trim() && !mediaFile) || sending}
-            className="rounded-xl bg-primary p-2.5 text-primary-foreground disabled:opacity-50 hover:opacity-90 transition-opacity flex-shrink-0"
-          >
-            {sending || uploading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
-          </button>
-        </div>
+        ) : (
+          <div className="flex gap-2 items-end">
+            <button onClick={() => fileInputRef.current?.click()} className="text-muted-foreground hover:text-primary transition-colors flex-shrink-0 pb-2.5" title="Фото или видео">
+              <Image className="h-5 w-5" />
+            </button>
+            <input ref={fileInputRef} type="file" accept="image/*,video/*" className="hidden" onChange={handleFileSelect} />
+            <textarea
+              value={newMsg}
+              onChange={(e) => setNewMsg(e.target.value)}
+              onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); sendMessage(); } }}
+              placeholder="Написать сообщение..."
+              rows={1}
+              className="flex-1 rounded-xl bg-secondary px-4 py-2.5 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary resize-none"
+              style={{ maxHeight: 100, overflowY: "auto" }}
+            />
+            {newMsg.trim() || mediaFile ? (
+              <button
+                onClick={sendMessage}
+                disabled={sending}
+                className="rounded-xl bg-primary p-2.5 text-primary-foreground disabled:opacity-50 hover:opacity-90 transition-opacity flex-shrink-0"
+                title="Отправить"
+              >
+                {sending || uploading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
+              </button>
+            ) : (
+              <button
+                onClick={() => setRecordingAudio(true)}
+                className="rounded-xl bg-primary p-2.5 text-primary-foreground hover:opacity-90 transition-opacity flex-shrink-0"
+                title="Голосовое сообщение"
+              >
+                <Mic className="h-4 w-4" />
+              </button>
+            )}
+          </div>
+        )}
       </div>
     </div>
   );
