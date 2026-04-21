@@ -148,13 +148,16 @@ const ChatView = ({ thread, onBack }: { thread: ChatThread; onBack: () => void }
   };
 
   const sendMessage = async () => {
-    if (!user || (!newMsg.trim() && !mediaFile) || sending) return;
-    setSending(true);
-    const tmpId = `tmp-${Date.now()}-${Math.random().toString(36).slice(2)}`;
-    const text = newMsg.trim();
-    const localPreview = mediaPreview;
-    const file = mediaFile;
+    if (!user) { alert("Вы не вошли в аккаунт"); return; }
+    if (!newMsg.trim() && !mediaFile) return;
+    if (sending) return;
 
+    const text = newMsg.trim();
+    const file = mediaFile;
+    const localPreview = mediaPreview;
+    const tmpId = `tmp-${Date.now()}-${Math.random().toString(36).slice(2)}`;
+
+    setSending(true);
     setNewMsg("");
     setMediaFile(null);
     setMediaPreview(null);
@@ -164,13 +167,12 @@ const ChatView = ({ thread, onBack }: { thread: ChatThread; onBack: () => void }
       {
         id: tmpId,
         threadId: thread.id,
-        sender: { id: user.id, name: user.name, avatarUrl: user.avatarUrl } as any,
+        sender: { id: user.id, name: (user as any).name, avatarUrl: (user as any).avatarUrl } as any,
         text,
         mediaUrl: localPreview?.url,
         mediaType: localPreview?.type,
         read: false,
         createdAt: new Date().toISOString(),
-        pending: true,
       } as any,
     ]);
     setTimeout(() => bottomRef.current?.scrollIntoView({ behavior: "smooth" }), 50);
@@ -180,10 +182,13 @@ const ChatView = ({ thread, onBack }: { thread: ChatThread; onBack: () => void }
       let mediaType: string | undefined;
       if (file) {
         setUploading(true);
-        const result = await api.upload(file);
-        mediaUrl = result.url;
-        mediaType = result.mediaType;
-        setUploading(false);
+        try {
+          const result = await api.upload(file);
+          mediaUrl = result.url;
+          mediaType = result.mediaType;
+        } finally {
+          setUploading(false);
+        }
       }
       const msg = await api.threads.send(thread.id, {
         senderId: user.id,
@@ -193,15 +198,13 @@ const ChatView = ({ thread, onBack }: { thread: ChatThread; onBack: () => void }
       });
       setMessages((m) => m.map((x: any) => (x.id === tmpId ? msg : x)));
     } catch (e: any) {
-      console.error(e);
+      console.error("[send] failed:", e);
       setMessages((m) => m.filter((x: any) => x.id !== tmpId));
-      setNewMsg(text);
-      setMediaFile(file);
-      setMediaPreview(localPreview);
-      alert("Не удалось отправить сообщение. Проверьте подключение или размер файла (макс. 50 МБ).");
+      if (text) setNewMsg(text);
+      if (file) { setMediaFile(file); setMediaPreview(localPreview); }
+      alert(`Ошибка отправки: ${e?.message || "проверьте подключение"}`);
     } finally {
       setSending(false);
-      setUploading(false);
     }
   };
 
