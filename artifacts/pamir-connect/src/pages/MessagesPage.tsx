@@ -79,14 +79,53 @@ const ChatView = ({ thread, onBack }: { thread: ChatThread; onBack: () => void }
   const bottomRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    api.threads.messages(thread.id)
-      .then(setMessages)
-      .catch(console.error)
-      .finally(() => setLoading(false));
-    if (user) {
-      api.threads.markRead(thread.id, user.id).catch(() => {});
-    }
-    setTimeout(() => bottomRef.current?.scrollIntoView({ behavior: "smooth" }), 200);
+    let cancelled = false;
+    let interval: ReturnType<typeof setInterval> | null = null;
+
+    const load = async (initial: boolean) => {
+      try {
+        const list = await api.threads.messages(thread.id);
+        if (cancelled) return;
+        setMessages((prev) => {
+          if (prev.length === list.length && prev[prev.length - 1]?.id === list[list.length - 1]?.id) {
+            return prev;
+          }
+          const grew = list.length > prev.length;
+          if (grew || initial) {
+            setTimeout(() => {
+              const el = bottomRef.current;
+              if (el) {
+                const container = el.parentElement;
+                if (container) {
+                  const nearBottom = container.scrollHeight - container.scrollTop - container.clientHeight < 200;
+                  if (nearBottom || initial) el.scrollIntoView({ behavior: initial ? "auto" : "smooth" });
+                }
+              }
+            }, 50);
+          }
+          return list;
+        });
+        if (user) api.threads.markRead(thread.id, user.id).catch(() => {});
+      } catch (e) {
+        if (initial) console.error(e);
+      } finally {
+        if (initial && !cancelled) setLoading(false);
+      }
+    };
+
+    load(true);
+    interval = setInterval(() => load(false), 2500);
+
+    const onVisibility = () => {
+      if (document.visibilityState === "visible") load(false);
+    };
+    document.addEventListener("visibilitychange", onVisibility);
+
+    return () => {
+      cancelled = true;
+      if (interval) clearInterval(interval);
+      document.removeEventListener("visibilitychange", onVisibility);
+    };
   }, [thread.id, user?.id]);
 
   const handleFileSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
