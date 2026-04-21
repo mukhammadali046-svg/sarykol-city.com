@@ -1,7 +1,7 @@
 import { Router, type IRouter } from "express";
 import { db } from "@workspace/db";
 import { chatThreadsTable, messagesTable, profilesTable, groupsTable, groupMembersTable, notificationsTable } from "@workspace/db/schema";
-import { eq, or, and, sql, ne } from "drizzle-orm";
+import { eq, or, and, sql, ne, desc, asc } from "drizzle-orm";
 import { createNotification } from "../services/notifications";
 
 const router: IRouter = Router();
@@ -99,14 +99,16 @@ router.post("/threads", async (req, res) => {
 
 router.get("/threads/:id/messages", async (req, res) => {
   try {
-    const limit = Number(req.query.limit) || 100;
+    const limit = Number(req.query.limit) || 200;
     const offset = Number(req.query.offset) || 0;
-    const msgs = await db
+    const recent = await db
       .select()
       .from(messagesTable)
       .where(eq(messagesTable.threadId, req.params.id))
+      .orderBy(desc(messagesTable.createdAt))
       .limit(limit)
       .offset(offset);
+    const msgs = recent.slice().reverse();
     const enriched = await Promise.all(
       msgs.map(async (m) => {
         const [sender] = await db.select().from(profilesTable).where(eq(profilesTable.id, m.senderId));
