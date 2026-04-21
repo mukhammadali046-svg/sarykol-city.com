@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from "react";
-import { Search, ArrowLeft, Send, Loader2, Image, Video, X, Users, Mic } from "lucide-react";
+import { Search, ArrowLeft, Send, Loader2, Image, X, Users, Mic, Music } from "lucide-react";
 import { api } from "@/lib/api";
 import { useAuth } from "@/contexts/AuthContext";
 import type { ChatThread, Message } from "@/types";
@@ -32,10 +32,18 @@ function threadAvatar(t: ChatThread) {
   return getAvatar(t.user);
 }
 
-const MediaPreview = ({ url, type, onRemove }: { url: string; type: string; onRemove: () => void }) => (
+const MediaPreview = ({ url, type, name, onRemove }: { url: string; type: string; name?: string; onRemove: () => void }) => (
   <div className="relative inline-block">
     {type === "video" ? (
       <video src={url} className="h-24 w-24 rounded-lg object-cover" />
+    ) : type === "audio" ? (
+      <div className="flex h-24 w-56 items-center gap-2 rounded-lg bg-secondary px-3">
+        <Music className="h-8 w-8 text-primary flex-shrink-0" />
+        <div className="min-w-0 flex-1">
+          <p className="text-xs font-medium text-foreground truncate">{name || "Аудио"}</p>
+          <audio src={url} controls className="mt-1 w-full" style={{ height: 28 }} />
+        </div>
+      </div>
     ) : (
       <img src={url} alt="" className="h-24 w-24 rounded-lg object-cover" />
     )}
@@ -52,7 +60,7 @@ const ChatView = ({ thread, onBack }: { thread: ChatThread; onBack: () => void }
   const [newMsg, setNewMsg] = useState("");
   const [sending, setSending] = useState(false);
   const [mediaFile, setMediaFile] = useState<File | null>(null);
-  const [mediaPreview, setMediaPreview] = useState<{ url: string; type: string } | null>(null);
+  const [mediaPreview, setMediaPreview] = useState<{ url: string; type: string; name?: string } | null>(null);
   const [uploading, setUploading] = useState(false);
   const [recordingAudio, setRecordingAudio] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -71,8 +79,13 @@ const ChatView = ({ thread, onBack }: { thread: ChatThread; onBack: () => void }
     if (!file) return;
     setMediaFile(file);
     const localUrl = URL.createObjectURL(file);
-    const type = file.type.startsWith("video") ? "video" : "image";
-    setMediaPreview({ url: localUrl, type });
+    const type = file.type.startsWith("video")
+      ? "video"
+      : file.type.startsWith("audio")
+        ? "audio"
+        : "image";
+    setMediaPreview({ url: localUrl, type, name: file.name });
+    e.target.value = "";
   };
 
   const sendMessage = async () => {
@@ -170,7 +183,7 @@ const ChatView = ({ thread, onBack }: { thread: ChatThread; onBack: () => void }
       <div className="border-t border-border bg-card/95 backdrop-blur p-3">
         {mediaPreview && !recordingAudio && (
           <div className="mb-2 flex items-center gap-2">
-            <MediaPreview url={mediaPreview.url} type={mediaPreview.type} onRemove={() => { setMediaFile(null); setMediaPreview(null); }} />
+            <MediaPreview url={mediaPreview.url} type={mediaPreview.type} name={mediaPreview.name} onRemove={() => { setMediaFile(null); setMediaPreview(null); }} />
           </div>
         )}
         {recordingAudio ? (
@@ -203,7 +216,7 @@ const ChatView = ({ thread, onBack }: { thread: ChatThread; onBack: () => void }
             <button onClick={() => fileInputRef.current?.click()} className="text-muted-foreground hover:text-primary transition-colors flex-shrink-0 pb-2.5" title="Фото или видео">
               <Image className="h-5 w-5" />
             </button>
-            <input ref={fileInputRef} type="file" accept="image/*,video/*" className="hidden" onChange={handleFileSelect} />
+            <input ref={fileInputRef} type="file" accept="image/*,video/*,audio/*" className="hidden" onChange={handleFileSelect} />
             <textarea
               value={newMsg}
               onChange={(e) => setNewMsg(e.target.value)}
