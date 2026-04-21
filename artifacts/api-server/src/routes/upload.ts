@@ -12,7 +12,10 @@ const storage = multer.diskStorage({
   destination: (_req, _file, cb) => cb(null, UPLOAD_DIR),
   filename: (_req, file, cb) => {
     const ext = path.extname(file.originalname) || "";
-    cb(null, `${Date.now()}-${Math.random().toString(36).slice(2)}${ext}`);
+    const base = path.basename(file.originalname, ext);
+    const isVoice = base.startsWith("voice-");
+    const prefix = isVoice ? "voice-" : "";
+    cb(null, `${prefix}${Date.now()}-${Math.random().toString(36).slice(2)}${ext}`);
   },
 });
 

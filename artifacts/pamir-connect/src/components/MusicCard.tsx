@@ -37,26 +37,33 @@ export default function MusicCard({ url, isMine }: { url: string; isMine: boolea
 
   useEffect(() => {
     let cancelled = false;
-    jsmediatags.read(url, {
-      onSuccess: (result: any) => {
-        if (cancelled) return;
-        const t = result.tags || {};
-        let cover: string | undefined;
-        if (t.picture) {
-          const { data, format } = t.picture;
-          let b64 = "";
-          for (let i = 0; i < data.length; i++) b64 += String.fromCharCode(data[i]);
-          cover = `data:${format};base64,${btoa(b64)}`;
-        }
-        setTags({
-          title: t.title || undefined,
-          artist: t.artist || undefined,
-          album: t.album || undefined,
-          cover,
-        });
-      },
-      onError: () => {},
-    });
+    const ext = (url.split(".").pop() || "").toLowerCase().split("?")[0];
+    const taggable = ["mp3", "m4a", "mp4", "flac", "aac"];
+    if (!taggable.includes(ext)) return;
+    try {
+      jsmediatags.read(url, {
+        onSuccess: (result: any) => {
+          if (cancelled) return;
+          const t = result.tags || {};
+          let cover: string | undefined;
+          try {
+            if (t.picture) {
+              const { data, format } = t.picture;
+              let b64 = "";
+              for (let i = 0; i < data.length; i++) b64 += String.fromCharCode(data[i]);
+              cover = `data:${format};base64,${btoa(b64)}`;
+            }
+          } catch {}
+          setTags({
+            title: t.title || undefined,
+            artist: t.artist || undefined,
+            album: t.album || undefined,
+            cover,
+          });
+        },
+        onError: () => {},
+      });
+    } catch {}
     return () => { cancelled = true; };
   }, [url]);
 

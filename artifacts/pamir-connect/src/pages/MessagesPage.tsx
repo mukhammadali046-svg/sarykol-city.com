@@ -9,10 +9,12 @@ import MusicCard from "@/components/MusicCard";
 
 function isVoiceUrl(url: string): boolean {
   try {
-    const name = new URL(url, window.location.origin).pathname.split("/").pop() || "";
-    return /(^|\/)voice-/.test(name) || name.startsWith("voice-");
+    const name = (new URL(url, window.location.origin).pathname.split("/").pop() || "").toLowerCase();
+    if (name.startsWith("voice-") || name.includes("/voice-")) return true;
+    const ext = name.split(".").pop() || "";
+    return ext === "webm" || ext === "ogg" || ext === "wav";
   } catch {
-    return url.includes("voice-");
+    return url.includes("voice-") || /\.(webm|ogg|wav)(\?|$)/i.test(url);
   }
 }
 
