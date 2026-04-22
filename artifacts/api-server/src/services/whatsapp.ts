@@ -1,6 +1,5 @@
 import {
   makeWASocket,
-  useMultiFileAuthState,
   DisconnectReason,
   fetchLatestBaileysVersion,
   makeCacheableSignalKeyStore,
@@ -8,8 +7,8 @@ import {
   WASocket,
 } from "@whiskeysockets/baileys";
 import { Boom } from "@hapi/boom";
-import path from "path";
 import QRCode from "qrcode";
+import { useDbAuthState } from "./whatsappAuthState";
 
 const noop = () => {};
 const silentLogger: any = {
@@ -17,8 +16,6 @@ const silentLogger: any = {
   trace: noop, debug: noop, info: noop, warn: noop, error: noop, fatal: noop,
   child: () => silentLogger,
 };
-
-const AUTH_DIR = path.join(process.cwd(), "whatsapp-auth");
 
 type State = "disconnected" | "connecting" | "qr_ready" | "connected";
 
@@ -73,7 +70,7 @@ export async function connectWhatsApp() {
   currentQRImage = null;
 
   try {
-    const { state: authState, saveCreds } = await useMultiFileAuthState(AUTH_DIR);
+    const { state: authState, saveCreds } = await useDbAuthState();
     const { version } = await fetchLatestBaileysVersion();
 
     sock = makeWASocket({
