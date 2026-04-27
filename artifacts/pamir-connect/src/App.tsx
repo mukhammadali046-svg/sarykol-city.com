@@ -14,6 +14,7 @@ import UserProfilePage from "@/pages/UserProfilePage";
 import AuthPage from "@/pages/AuthPage";
 import InvitePage from "@/pages/InvitePage";
 import WhatsAppSetupPage from "@/pages/WhatsAppSetupPage";
+import SearchPage from "@/pages/SearchPage";
 import { Loader2 } from "lucide-react";
 
 const queryClient = new QueryClient();
@@ -45,6 +46,7 @@ const AppRoutes = () => {
     <AppLayout>
       <Switch>
         <Route path="/" component={FeedPage} />
+        <Route path="/search" component={SearchPage} />
         <Route path="/groups" component={GroupsPage} />
         <Route path="/shop" component={ShopPage} />
         <Route path="/rides" component={RidesPage} />

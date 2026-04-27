@@ -7,7 +7,7 @@ import {
   groupMembersTable,
   ridesTable,
 } from "@workspace/db/schema";
-import { eq, ilike, desc, sql, ne } from "drizzle-orm";
+import { eq, ilike, desc, sql, ne, or } from "drizzle-orm";
 import jwt from "jsonwebtoken";
 
 const router: IRouter = Router();
@@ -40,7 +40,13 @@ router.get("/profiles", async (req, res) => {
 
     let query = db.select().from(profilesTable).$dynamic();
     if (search) {
-      query = query.where(ilike(profilesTable.name, `%${search}%`));
+      query = query.where(
+        or(
+          ilike(profilesTable.name, `%${search}%`),
+          ilike(profilesTable.city, `%${search}%`),
+          ilike(profilesTable.bio, `%${search}%`),
+        )
+      );
     }
     query = query.orderBy(desc(profilesTable.rating)).limit(limit).offset(offset);
     const profiles = await query;
